@@ -1,0 +1,55 @@
+name: Publish
+
+# Publishes both packages to npm (registry.npmjs.org), public, when a version tag is pushed.
+#
+# One tag, one version: v0.1.0 publishes 0.1.0 of @fractalio/renderer-core and @fractalio/react,
+# both manifests must say so, and @fractalio/react must depend on that exact core version.
+# No token is stored. npm trusts this workflow through OIDC ("trusted publishing"): each package
+# names this repository and this file (publish.yml) as its trusted publisher. The first version
+# of each package is published by hand, because npm only accepts a trusted publisher for a
+# package that exists.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Tag matches both package versions
+        run: |
+          core="v$(node -p 'require("./packages/renderer-core/package.json").version')"
+          react="v$(node -p 'require("./packages/react/package.json").version')"
+          dependency="v$(node -p 'require("./packages/react/package.json").dependencies["@fractalio/renderer-core"]')"
+          if [ "$core" != "$GITHUB_REF_NAME" ] || [ "$react" != "$GITHUB_REF_NAME" ] || [ "$dependency" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME does not match (renderer-core $core, react $react, react's core dependency $dependency)"
+            exit 1
+          fi
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@^11.5.1
+      - run: npm ci
+      # What is published is what passed.
+      - run: npm run check
+      # The core first, so the React package never points at a core version that is missing.
+      - name: Publish, skipping versions already on npm
+        run: |
+          for package in renderer-core react; do
+            name="$(node -p "require('./packages/$package/package.json').name")"
+            version="$(node -p "require('./packages/$package/package.json').version")"
+            if npm view "$name@$version" version --registry https://registry.npmjs.org >/dev/null 2>&1; then
+              echo "$name@$version is already on npm"
+            else
+              npm publish -w "$name" --access public --registry https://registry.npmjs.org
+            fi
+          done
