@@ -1,0 +1,37 @@
+{
+  "name": "@fractalio/renderer-core",
+  "version": "0.0.0",
+  "description": "Fractal IO renderer core: turns Fractal screens into a framework-free render tree, and runs actions and listeners. No React, no DOM.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fractal-IO-Technology/fractal_core_blocks-web.git",
+    "directory": "packages/renderer-core"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fractalio/spec": "^2.3.2"
+  }
+}
