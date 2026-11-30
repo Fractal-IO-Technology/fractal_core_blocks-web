@@ -37,6 +37,10 @@ renderer-core:  adapters  ->  application  ->  domain
 
 `test/boundaries.test.ts` proves each restriction.
 
+## Migration gate
+
+`test/render-snapshots/` holds the Fractal composer's render tree of every screen and layout probe of the `@fractalio/spec` conformance suite, recorded with `node scripts/check-render-snapshots.ts --update` in fractal-composer. `test/render-snapshots.test.ts` walks each tree next to its screen and checks that every block whose type `defaultRegistry` renders produces exactly the recorded part. A block type moves here only when it passes. The snapshots belong to one spec version; bumping `@fractalio/spec` means re-recording them in the composer first.
+
 ## Develop
 
 Node 24 and npm.
