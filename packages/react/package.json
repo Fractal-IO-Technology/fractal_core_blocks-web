@@ -1,0 +1,43 @@
+{
+  "name": "@fractalio/react",
+  "version": "0.0.0",
+  "description": "Fractal IO renderer for React: draws Fractal screens from @fractalio/renderer-core.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fractal-IO-Technology/fractal_core_blocks-web.git",
+    "directory": "packages/react"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fractalio/renderer-core": "0.0.0"
+  },
+  "peerDependencies": {
+    "lucide-react": ">=1.6.0",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.14",
+    "lucide-react": "^1.6.0",
+    "react": "^19.2.4"
+  }
+}
