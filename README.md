@@ -7,7 +7,19 @@ The Fractal IO renderer for the web. It draws Fractal screens, the JSON that `@f
 | `@fractalio/renderer-core` | Framework-free TypeScript. It turns a screen into a render tree and runs actions and listeners. No React, no DOM. |
 | `@fractalio/react` | React components that draw that render tree. |
 
-Status: scaffold. Neither package exports anything yet. The render model moves here block by block from the Fractal composer, behind snapshots that prove the output stays the same.
+Status: in migration. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy, the open `BlockRegistry` and `renderBlock`; no built-in block type has moved yet, so `defaultRegistry` is empty. The render model moves here block by block from the Fractal composer, behind snapshots that prove the output stays the same. `@fractalio/react` exports nothing yet.
+
+```ts
+import { BlockRegistry, ROOT_CONTEXT, defaultRegistry, renderBlock } from "@fractalio/renderer-core";
+
+// A block type of your own: one strategy, added to a new registry.
+const registry = defaultRegistry.with({
+  type: "badge",
+  render: (data) => ({ kind: "box", style: { padding: 4 }, children: [{ kind: "text", style: {}, runs: [{ text: String(data.label) }] }] }),
+});
+
+renderBlock({ type: "badge", data: { label: "New" } }, ROOT_CONTEXT, registry);
+```
 
 ## Architecture
 
