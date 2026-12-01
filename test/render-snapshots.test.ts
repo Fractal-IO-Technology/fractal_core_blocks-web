@@ -51,19 +51,27 @@ describe("render snapshots", () => {
 
 describe("the built-in registry", () => {
   /** The block types that have moved from the composer so far, in the order they moved. */
-  const MIGRATED = ["divider", "spacer", "text", "icon", "image", "icon_button", "check_box"];
+  const MIGRATED = ["divider", "spacer", "text", "icon", "image", "icon_button", "check_box", "text_button", "bell_toggle"];
 
   it("renders the block types that have moved", () => {
     expect(defaultRegistry.types()).toEqual(MIGRATED);
   });
 
-  it("has each of them checked against the recorded screens", () => {
+  /**
+   * Types no screen or probe of the suite holds, so the gate cannot reach them; their recorded cases
+   * (`packages/renderer-core/test/blocks/recorded/`) are their only check against the composer.
+   */
+  const NOT_ON_ANY_SCREEN = ["bell_toggle"];
+
+  it("has each of them checked against the recorded screens, except the types no screen holds", () => {
     const checked: Record<string, number> = {};
     for (const { name, file } of screens) {
       const result = checkScreen(name, screenOf(file), recordedTree(join(snapshots, `${name}.json.gz`)), rendererOf(defaultRegistry));
       for (const [type, count] of Object.entries(result.checked)) checked[type] = (checked[type] ?? 0) + count;
     }
-    for (const type of MIGRATED) expect(checked[type], type).toBeGreaterThan(0);
+    for (const type of MIGRATED.filter((entry) => !NOT_ON_ANY_SCREEN.includes(entry))) expect(checked[type], type).toBeGreaterThan(0);
+    // A screen that starts holding one of them ends its exemption.
+    for (const type of NOT_ON_ANY_SCREEN) expect(checked[type], `${type} is on a screen now: remove it from NOT_ON_ANY_SCREEN`).toBeUndefined();
   });
 });
 
