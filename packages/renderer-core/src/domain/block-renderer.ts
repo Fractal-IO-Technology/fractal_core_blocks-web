@@ -1,18 +1,24 @@
-import type { BoxPart, RenderContext } from "./render-tree.ts";
+import type { BoxPart, Fill, RenderContext } from "./render-tree.ts";
 import type { LooseData } from "./values.ts";
 
 /** A block's `data` object, as the screen JSON holds it. */
 export type BlockData = LooseData;
 
 /**
- * How one block type renders (Strategy): its data and the context its parent offers in, its
- * part tree out, or `null` when it draws nothing. Nested blocks are `slot` parts; the host renders
- * each one with the slot's context.
+ * How one block type renders (Strategy): its data, the context its parent offers and its fill in,
+ * its part tree out, or `null` when it draws nothing. Nested blocks are `slot` parts; the host
+ * renders each one with the slot's context.
  */
 export interface BlockRenderer {
   /** The block `type` it renders, unique in a registry. */
   readonly type: string;
-  render(data: BlockData, context: RenderContext): BoxPart | null;
+  /**
+   * `data` is the block's data as iOS decodes it, with the slot defaults its parent gives applied;
+   * `fill` is whether the block is greedy on each axis in `context` (`renderBlock` computes both).
+   * `renderBlock` then places the part with the context (caps, tight and stretched axes, baseline,
+   * rigid), so a renderer draws the block as if none of those applied.
+   */
+  render(data: BlockData, context: RenderContext, fill: Fill): BoxPart | null;
 }
 
 /**
