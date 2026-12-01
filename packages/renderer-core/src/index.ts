@@ -12,6 +12,7 @@
  * The public API is whatever this file exports.
  */
 import { BlockRegistry } from "./domain/block-renderer.ts";
+import { BUILT_IN_RENDERERS } from "./domain/blocks/index.ts";
 
 export { BlockRegistry } from "./domain/block-renderer.ts";
 export type { BlockData, BlockRenderer } from "./domain/block-renderer.ts";
@@ -21,6 +22,7 @@ export type { Axis, BoxPart, Fill, IconPart, ImagePart, ListStyle, RenderContext
 
 /**
  * The renderers of the built-in block types. Block types move here from the Fractal composer one
- * by one, so this holds only the ones that have moved so far.
+ * by one, so this holds only the ones that have moved so far: `divider`, `spacer` and
+ * `text`.
  */
-export const defaultRegistry: BlockRegistry = BlockRegistry.of();
+export const defaultRegistry: BlockRegistry = BlockRegistry.of(...BUILT_IN_RENDERERS);
