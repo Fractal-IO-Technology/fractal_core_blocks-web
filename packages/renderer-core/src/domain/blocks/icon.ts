@@ -4,7 +4,8 @@ import { iconBlockSize } from "../layout/metrics.ts";
 import { withinParent } from "../layout/parent.ts";
 import { ICON_COLOR, box, icon, unlabeledGlyph } from "../layout/parts.ts";
 import { sizing } from "../layout/sizing.ts";
-import type { BoxPart, IconPart, RenderPart, Style } from "../render-tree.ts";
+import type { Frame } from "../layout/sizing.ts";
+import type { BoxPart, IconPart, RenderContext, RenderPart, Style } from "../render-tree.ts";
 import { blurSigma, cssColor } from "../style.ts";
 import { num, obj, str } from "../values.ts";
 
@@ -16,19 +17,25 @@ import { num, obj, str } from "../values.ts";
  */
 export const iconRenderer: BlockRenderer = {
   type: "icon",
-  render(data, context, fill) {
-    const size = iconBlockSize(data);
-    const label = str(data.semantic_label);
-    const own: IconPart = { ...icon({ ...data, icon_size: size }, { name: "", color: ICON_COLOR }), ...(label === undefined ? {} : { label }) };
-    const shadows = (Array.isArray(data.shadows) ? data.shadows : []).map((shadow) => obj(shadow) ?? {});
-    const layers: RenderPart[] = [...shadows.map((shadow) => shadowLayer(own, shadow)), own];
-    const centered: Style = { display: "flex", alignItems: "center", justifyContent: "center" };
-    const isolated: Style = shadows.length === 0 ? {} : { position: "relative", isolation: "isolate" };
-    const mirrored = data.match_text_direction === true;
-    const parts = mirrored ? [mirroredGlyph(layers, size, shadows)] : layers;
-    return box({ ...withinParent(sizing(fill, context, { width: size, height: size }), context), ...centered, ...(mirrored ? {} : isolated) }, parts);
-  },
+  render: (data, context, fill) => iconBox(data, context, (frame) => sizing(fill, context, frame)),
 };
+
+/**
+ * The box of an `icon`, placed by `place` (its own sizing as a block; an `icon_button` places its
+ * glyph rigidly instead).
+ */
+export function iconBox(data: Data, context: RenderContext, place: (frame: Frame) => Style): BoxPart {
+  const size = iconBlockSize(data);
+  const label = str(data.semantic_label);
+  const own: IconPart = { ...icon({ ...data, icon_size: size }, { name: "", color: ICON_COLOR }), ...(label === undefined ? {} : { label }) };
+  const shadows = (Array.isArray(data.shadows) ? data.shadows : []).map((shadow) => obj(shadow) ?? {});
+  const layers: RenderPart[] = [...shadows.map((shadow) => shadowLayer(own, shadow)), own];
+  const centered: Style = { display: "flex", alignItems: "center", justifyContent: "center" };
+  const isolated: Style = shadows.length === 0 ? {} : { position: "relative", isolation: "isolate" };
+  const mirrored = data.match_text_direction === true;
+  const parts = mirrored ? [mirroredGlyph(layers, size, shadows)] : layers;
+  return box({ ...withinParent(place({ width: size, height: size }), context), ...centered, ...(mirrored ? {} : isolated) }, parts);
+}
 
 /** One `shadows` entry: an unlabeled copy of the glyph in the shadow color, offset and blurred, under it. */
 function shadowLayer(glyph: IconPart, shadow: Data): BoxPart {

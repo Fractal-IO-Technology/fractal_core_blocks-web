@@ -51,7 +51,7 @@ describe("render snapshots", () => {
 
 describe("the built-in registry", () => {
   /** The block types that have moved from the composer so far, in the order they moved. */
-  const MIGRATED = ["divider", "spacer", "text", "icon", "image"];
+  const MIGRATED = ["divider", "spacer", "text", "icon", "image", "icon_button", "check_box"];
 
   it("renders the block types that have moved", () => {
     expect(defaultRegistry.types()).toEqual(MIGRATED);

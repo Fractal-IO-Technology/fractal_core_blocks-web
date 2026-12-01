@@ -116,6 +116,24 @@ export interface BoxPart {
   readonly glyphShadow?: true;
   /** An `image` color layer (Flutter `Image.color` + `colorBlendMode`): paint only, so a blueprint drops it. */
   readonly imageTint?: true;
+  /**
+   * A button's state layer (Flutter `ButtonStyle.overlayColor`, pressed): drawn transparent
+   * (`opacity: 0`) and shown only while the enclosing `pressable` box is pressed. Paint only, so a
+   * blueprint drops it.
+   */
+  readonly stateLayer?: true;
+  /** The whole box is one press target (a button or check box frame, its tap-target margin included). */
+  readonly pressable?: true;
+  /** The box's tooltip (Flutter `IconButton.tooltip`), drawn as the element's `title`. */
+  readonly title?: string;
+  /** The box's accessibility role: a button, a check box or a switch frame. */
+  readonly role?: "button" | "checkbox" | "switch";
+  /** With `role`: the control is disabled (`aria-disabled`). */
+  readonly ariaDisabled?: true;
+  /** With `role: "checkbox"` or `"switch"`: its state (Flutter `checked`, `mixed` for a tristate null value; a switch is never mixed). */
+  readonly ariaChecked?: "true" | "false" | "mixed";
+  /** The accessible name (`aria-label`): a `check_box`'s `semantic_label`, else its `title`; a `bell_toggle`'s `label`, else `off_label`. */
+  readonly ariaLabel?: string;
 }
 
 /** A line of text made of runs. */
