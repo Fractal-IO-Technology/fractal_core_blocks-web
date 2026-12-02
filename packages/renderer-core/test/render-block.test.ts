@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { BlockRegistry, ROOT_CONTEXT, renderBlock } from "../src/index.ts";
+import { BlockRegistry, ROOT_CONTEXT, defaultRegistry, renderBlock } from "../src/index.ts";
 import type { BlockData, BoxPart, Fill, RenderContext } from "../src/index.ts";
 
 describe("renderBlock", () => {
   const calls: { data: BlockData; context: RenderContext; fill: Fill }[] = [];
   const part: BoxPart = { kind: "box", style: { flex: "0 1 auto" }, children: [] };
+  // A built-in type keeps its built-in layout, which computes the fill `renderBlock` hands the renderer.
   const recording = (type: string, result: BoxPart | null = part) => ({
+    ...defaultRegistry.get(type),
     type,
     render: (data: BlockData, context: RenderContext, fill: Fill) => {
       calls.push({ data, context, fill });

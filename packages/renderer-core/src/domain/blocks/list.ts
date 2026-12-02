@@ -1,9 +1,9 @@
 import { dataOf } from "../block-data.ts";
 import type { Data } from "../block-data.ts";
 import type { BlockRenderer } from "../block-renderer.ts";
-import { children } from "../layout/fill.ts";
+import { children, gridFill } from "../layout/fill.ts";
 import { box } from "../layout/parts.ts";
-import { scrollDirection, scrollViewportCss, viewportPaddingCss, viewportPlacement, withKeyboardDismiss } from "../layout/scroll-viewport.ts";
+import { scrollDirection, scrollViewportCss, scrollsOwnAxis, viewportPaddingCss, viewportPlacement, withKeyboardDismiss } from "../layout/scroll-viewport.ts";
 import type { ListStyle, RenderContext, RenderPart } from "../render-tree.ts";
 import { cssColor } from "../style.ts";
 import { num, obj } from "../values.ts";
@@ -78,9 +78,14 @@ const isSection = (block: unknown): boolean => dataOf(block)?.type === "list_sec
  *   the style and the separator through its context (`list`, `listSeparator`).
  *
  * `distribution`, `alignment`, `spacing`, `events` and the other common keys are ignored (D10).
+ * A parent sees a `grid`'s fill and scroll: its own axis only (its items are tight across).
  */
 export const listRenderer: BlockRenderer = {
   type: "list",
+  layout: {
+    fill: gridFill,
+    scrollsAlong: scrollsOwnAxis,
+  },
   render(data, context, fill) {
     const vertical = data.is_vertical !== false;
     const style = vertical ? listStyleOf(data.list_style) : "plain";

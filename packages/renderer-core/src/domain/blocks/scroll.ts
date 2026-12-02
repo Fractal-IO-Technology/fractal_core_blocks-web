@@ -1,8 +1,26 @@
-import type { BlockRenderer } from "../block-renderer.ts";
+import type { Data } from "../block-data.ts";
+import type { BlockRenderer, Layout } from "../block-renderer.ts";
+import { NO_FILL } from "../layout/fill.ts";
 import { box, slot } from "../layout/parts.ts";
-import { scrollDirection, scrollViewportCss, viewportPaddingCss, viewportPlacement, withKeyboardDismiss } from "../layout/scroll-viewport.ts";
+import { childScrollsAlong } from "../layout/placement.ts";
+import { scrollDirection, scrollViewportCss, scrollsOwnAxis, viewportPaddingCss, viewportPlacement, withKeyboardDismiss } from "../layout/scroll-viewport.ts";
 import { within } from "../layout/sizing.ts";
-import type { RenderContext } from "../render-tree.ts";
+import type { Axis, Fill, RenderContext } from "../render-tree.ts";
+
+/**
+ * Contract 2.0 `single_child_scroll` (Flutter `SingleChildScrollView`): the viewport hugs its child,
+ * so it is never greedy on its scroll axis (the child gets it unbounded) and is as greedy as its
+ * child on the cross axis. As a direct child of a row / column it is not a flex child: the stack lays
+ * it out unbounded along the stack's main axis (Flutter `RenderFlex`), so it is not greedy there.
+ */
+function scrollFill(data: Data, axis: Axis, flexChild: boolean, layout: Layout): Fill {
+  if (data.child === undefined) return NO_FILL;
+  const vertical = data.is_vertical !== false;
+  const child = layout.fillOf(data.child, vertical ? "v" : "h");
+  const fill: Fill = vertical ? { w: child.w, h: false } : { w: false, h: child.h };
+  if (!flexChild) return fill;
+  return axis === "v" ? { w: fill.w, h: false } : { w: false, h: fill.h };
+}
 
 /**
  * Contract 2.0 `single_child_scroll`, following Flutter `SingleChildScrollView` /
@@ -27,9 +45,15 @@ import type { RenderContext } from "../render-tree.ts";
  * - `keyboard_dismiss_behavior: on_drag`: the `keyboardDismiss` marker on the part (see `BoxPart`).
  *
  * `show_scroll_indicator` (deprecated) and the other common keys are ignored; no scrollbar is shown.
+ * A parent sees its fill (`scrollFill`) and that it scrolls along its own axis, or along the other
+ * one when its child does.
  */
 export const singleChildScrollRenderer: BlockRenderer = {
   type: "single_child_scroll",
+  layout: {
+    fill: scrollFill,
+    scrollsAlong: (data, dim, layout) => scrollsOwnAxis(data, dim) || childScrollsAlong(data, dim, layout),
+  },
   render(data, context, fill) {
     const vertical = data.is_vertical !== false;
     const flexChild = context.flexChild === true;

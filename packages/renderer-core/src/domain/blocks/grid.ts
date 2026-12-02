@@ -1,9 +1,9 @@
 import type { BlockRenderer } from "../block-renderer.ts";
 import type { Data } from "../block-data.ts";
-import { children } from "../layout/fill.ts";
+import { children, gridFill } from "../layout/fill.ts";
 import { atLeastZero } from "../layout/metrics.ts";
 import { box, slot } from "../layout/parts.ts";
-import { scrollDirection, scrollViewportCss, viewportPaddingCss, viewportPlacement, withKeyboardDismiss } from "../layout/scroll-viewport.ts";
+import { scrollDirection, scrollViewportCss, scrollsOwnAxis, viewportPaddingCss, viewportPlacement, withKeyboardDismiss } from "../layout/scroll-viewport.ts";
 import type { RenderContext, Style } from "../render-tree.ts";
 import { num } from "../values.ts";
 
@@ -73,10 +73,15 @@ function tileContext(vertical: boolean, crossBounded: boolean): RenderContext {
  *   (`scrollViewportCss`, the `keyboardDismiss` marker).
  *
  * `grid_size`, `alignment`, `spacing`, `distribution`, `events` and the other common keys are
- * deprecated and ignored.
+ * deprecated and ignored. A parent sees its fill (`gridFill`) and that it scrolls along its own axis
+ * only (its tiles are tight across).
  */
 export const gridRenderer: BlockRenderer = {
   type: "grid",
+  layout: {
+    fill: gridFill,
+    scrollsAlong: scrollsOwnAxis,
+  },
   render(data, context, fill) {
     const vertical = data.is_vertical !== false;
     const reverse = data.reverse === true;

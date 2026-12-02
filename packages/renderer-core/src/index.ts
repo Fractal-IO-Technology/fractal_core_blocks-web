@@ -3,8 +3,9 @@
  *
  * Layers, inner to outer (eslint.config.js enforces the direction):
  *
- * - `src/domain`: the render tree, one BlockRenderer strategy per block type and the open
- *   BlockRegistry. Pure functions of the screen JSON.
+ * - `src/domain`: the render tree, one BlockRenderer strategy per block type (with the BlockLayout
+ *   its parent asks about) and the open BlockRegistry, whose Layout answers those questions. Pure
+ *   functions of the screen JSON.
  * - `src/application`: use cases (post an action, apply a response, run listeners) and the
  *   ports they need (ActionSender, Clock, IconProvider, FontProvider).
  * - `src/adapters`: default implementations of those ports, such as a fetch-based ActionSender.
@@ -15,7 +16,7 @@ import { BlockRegistry } from "./domain/block-renderer.ts";
 import { BUILT_IN_RENDERERS } from "./domain/blocks/index.ts";
 
 export { BlockRegistry } from "./domain/block-renderer.ts";
-export type { BlockData, BlockRenderer } from "./domain/block-renderer.ts";
+export type { BlockData, BlockLayout, BlockRenderer, Layout } from "./domain/block-renderer.ts";
 export { renderBlock } from "./domain/render-block.ts";
 export { BLUEPRINT_INK, BLUEPRINT_PAPER, blueprintPart, blueprintScreenStyle, blueprintStyle } from "./domain/blueprint.ts";
 export type { PreviewAppearance } from "./domain/blueprint.ts";

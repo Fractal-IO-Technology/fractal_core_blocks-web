@@ -7,7 +7,7 @@ The Fractal IO renderer for the web. It draws Fractal screens, the JSON that `@f
 | `@fractalio/renderer-core` | Framework-free TypeScript. It turns a screen into a render tree and runs actions and listeners. No React, no DOM. |
 | `@fractalio/react` | React components that draw that render tree. |
 
-Status: in migration. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy, the open `BlockRegistry` and `renderBlock`; `defaultRegistry` renders all 27 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` exports nothing yet.
+Status: in migration. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy with its optional `BlockLayout`, the open `BlockRegistry` (whose `layout` answers what a parent asks about a child) and `renderBlock`; `defaultRegistry` renders all 27 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` exports nothing yet.
 
 ```ts
 import { BlockRegistry, ROOT_CONTEXT, defaultRegistry, renderBlock } from "@fractalio/renderer-core";
@@ -19,7 +19,17 @@ const registry = defaultRegistry.with({
 });
 
 renderBlock({ type: "badge", data: { label: "New" } }, ROOT_CONTEXT, registry);
+
+// Its layout, optional: what a parent asks about it. This one fills a bounded width, as a divider does,
+// so a column holding it is greedy across; a type without a layout never fills.
+const withMeter = registry.with({
+  type: "meter",
+  layout: { fill: () => ({ w: true, h: false }) },
+  render: (data, context, fill) => ({ kind: "box", style: { flex: fill.w ? "1 1 0px" : "0 1 auto" }, children: [] }),
+});
 ```
+
+Each strategy answers its own layout questions (`fill`, `fixedMain`, `hasNoBaseline`, `scrollsAlong`, `holdsPinInput`, `packs`, `flexChild`, `hugsChild`); the layout kernel asks them through the registry's `Layout` and names no block type. `renderBlock` passes that `Layout` to `render` as its fourth argument, so a renderer that calls another one (a built-in it wraps, say) passes it on. A renderer that replaces a built-in type in a registry built with `BlockRegistry.of` keeps that type's layout only if it carries it, for example `{ ...defaultRegistry.get("text"), render: myText }` or `layout: defaultRegistry.get("text")?.layout`.
 
 ## Architecture
 
@@ -31,7 +41,7 @@ The dependency rule points inward, and `eslint.config.js` enforces it:
 renderer-core:  adapters  ->  application  ->  domain
 ```
 
-- **domain**: the render tree, one renderer strategy per block type, and an open block registry.
+- **domain**: the render tree, one renderer strategy per block type (with the layout its parent asks about), and an open block registry.
 - **application**: use cases (post an action, apply a response, run listeners) and the ports they need.
 - **adapters**: default implementations of those ports, such as a `fetch`-based action sender.
 

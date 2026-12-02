@@ -1,6 +1,8 @@
 import type { BlockRenderer } from "../block-renderer.ts";
+import { NO_FILL } from "../layout/fill.ts";
 import { nonNegative } from "../layout/metrics.ts";
 import { box, slot } from "../layout/parts.ts";
+import { childHasNoBaseline, childHoldsPinInput, childScrollsAlong } from "../layout/placement.ts";
 import { direction, sizing, within } from "../layout/sizing.ts";
 import type { Style } from "../render-tree.ts";
 import { paddingCss, resolveEdges } from "../style.ts";
@@ -16,9 +18,19 @@ import { paddingCss, resolveEdges } from "../style.ts";
  * Two boxes: the outer one is the block's frame, at most the parent's size on a bounded axis; the
  * inner one carries the insets and fills it, so when the insets exceed the space the frame stays
  * clamped and the child gets no room (it may overflow) instead of the insets growing the frame.
+ *
+ * Its parent sees through it: its fill, baseline, scroll and pin row are its child's (none without
+ * one), and it sizes itself from its child.
  */
 export const paddingRenderer: BlockRenderer = {
   type: "padding",
+  layout: {
+    fill: (data, axis, _flexChild, layout) => (data.child === undefined ? NO_FILL : layout.fillOf(data.child, axis)),
+    hasNoBaseline: childHasNoBaseline,
+    scrollsAlong: childScrollsAlong,
+    holdsPinInput: childHoldsPinInput,
+    hugsChild: true,
+  },
   render(data, context, fill) {
     const { axis } = context;
     const topStart: Style = { display: "flex", flexDirection: direction(axis), alignItems: "flex-start", justifyContent: "flex-start" };

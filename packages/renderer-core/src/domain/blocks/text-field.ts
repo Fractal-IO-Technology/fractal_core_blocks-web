@@ -19,7 +19,7 @@ import { decoratedField, fieldFrame } from "./field.ts";
  *   (16 on a non-outline border with a label, 0 on outline) + lines × the line height (bodyLarge 24),
  *   `min_lines` (default `max_lines`) to `max_lines` (default 1). The container is at least 48 unless
  *   `is_dense` or `expands`; icon slots are at least 48 × 48 (icon 24, dense 18). `expands` takes the
- *   max height (the block is greedy on the height, see `fillOf`); with an unbounded height it falls
+ *   max height (the block is greedy on the height, see its `layout.fill`); with an unbounded height it falls
  *   back to one line (Flutter throws). Subtext: 4 below (`subtextGap`), bodySmall. Outline and filled
  *   fields inset the text 4 more at the start and end. Never a flex child.
  * - Paint (static, unfocused): the text in bodyLarge `#1D1B20`; hint, resting and floating label,
@@ -38,6 +38,8 @@ import { decoratedField, fieldFrame } from "./field.ts";
  */
 export const textFieldRenderer: BlockRenderer = {
   type: "text_field",
+  // Flutter `InputDecorator`: fills a bounded width; `expands` takes the max height too.
+  layout: { fill: (data) => ({ w: true, h: obj(data.config)?.expands === true }) },
   render(data, context, fill) {
     const parts = decoratedField(data, context);
 

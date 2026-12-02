@@ -1,20 +1,20 @@
 import { dataOf } from "./block-data.ts";
 import type { BlockRegistry } from "./block-renderer.ts";
-import { NO_FILL, fillOf } from "./layout/fill.ts";
+import { withSlotDefaults } from "./blocks/slot-defaults.ts";
 import { cappedAtParent, rigid, stretchedAcross, tightened, withCaps } from "./layout/placement.ts";
-import { withSlotDefaults } from "./layout/slot-defaults.ts";
 import type { BoxPart, RenderContext } from "./render-tree.ts";
 import { obj, str } from "./values.ts";
 
 /**
  * The render model of `block` (`{ type, data }`) laid out in `context`, or `null` when the block
  * renders nothing: anything that is not a block, or a type without a renderer in `registry`. The
- * renderer draws the block; the context then places its part (Fractal composer `renderBlock`).
+ * renderer draws the block; the context then places its part (Fractal composer `renderBlock`). What
+ * the layout asks about a block comes from its type's strategy, through `registry.layout`.
  */
 export function renderBlock(block: unknown, context: RenderContext, registry: BlockRegistry): BoxPart | null {
   const model = blockModel(block, context, registry);
   if (model === null) return null;
-  const part = cappedAtParent(model, block, context);
+  const part = cappedAtParent(model, block, context, registry.layout);
   const tight = context.tightW !== true && context.tightH !== true ? part : tightened(part, context);
   const stretched = context.stretchCross === true ? stretchedAcross(tight, context) : tight;
   const placed = context.capW === undefined && context.capH === undefined ? stretched : withCaps(stretched, context);
@@ -25,7 +25,8 @@ export function renderBlock(block: unknown, context: RenderContext, registry: Bl
 /**
  * The part the registry's renderer draws for `block`. A contract block gets its data as iOS decodes
  * it, the slot defaults its parent gives, and its fill (composer `blockModel`). A type of your own,
- * which `@fractalio/spec` does not know, gets its data as it is and no fill.
+ * which `@fractalio/spec` does not know, gets its data as it is and the fill its layout declares
+ * (none without one).
  */
 function blockModel(block: unknown, context: RenderContext, registry: BlockRegistry): BoxPart | null {
   const node = dataOf(block);
@@ -34,15 +35,17 @@ function blockModel(block: unknown, context: RenderContext, registry: BlockRegis
   const renderer = registry.get(type);
   if (renderer === undefined) return null;
   const data = context.slotDefaults === undefined ? node.data : withSlotDefaults(type, node.data, context.slotDefaults);
-  const { axis } = context;
-  const fill = fillOf(block, axis, context.flexChild === true);
-  return renderer.render(data, context, fill);
+  const { layout } = registry;
+  const fill = layout.fillOf(block, context.axis, context.flexChild === true);
+  return renderer.render(data, context, fill, layout);
 }
 
-/** A block of a type of your own: its raw data, no fill. */
+/** A block of a type of your own: its raw data, and the fill its layout declares (none without one). */
 function ownModel(block: unknown, context: RenderContext, registry: BlockRegistry): BoxPart | null {
   const node = obj(block);
   const type = str(node?.type);
   const renderer = type === undefined ? undefined : registry.get(type);
-  return renderer === undefined ? null : renderer.render(obj(node?.data) ?? {}, context, NO_FILL);
+  if (renderer === undefined) return null;
+  const { layout } = registry;
+  return renderer.render(obj(node?.data) ?? {}, context, layout.fillOf(block, context.axis, context.flexChild === true), layout);
 }

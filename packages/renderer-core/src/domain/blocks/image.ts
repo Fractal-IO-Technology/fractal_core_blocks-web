@@ -29,6 +29,8 @@ import { num, obj, str } from "../values.ts";
  */
 export const imageRenderer: BlockRenderer = {
   type: "image",
+  // Flutter `RenderImage`: never greedy (its size comes from `size`, the picture, or the smallest); no baseline.
+  layout: { hasNoBaseline: () => true },
   render(data, context, fill) {
     const size = sizeOf(data);
     const frame = { width: Math.max(0, size.width ?? 0), height: Math.max(0, size.height ?? 0) };

@@ -43,6 +43,8 @@ import { M3 } from "./material.ts";
  */
 export const alertBannerRenderer: BlockRenderer = {
   type: "alert_banner",
+  // Fills a bounded width, hugs its height.
+  layout: { fill: () => ({ w: true, h: false }) },
   render(data, context) {
     const actions = Array.isArray(data.actions) ? data.actions : [];
     // D7: no actions = the single-row layout, also with `force_actions_below`.

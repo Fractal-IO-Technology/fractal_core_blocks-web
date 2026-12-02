@@ -7,7 +7,8 @@ import { ICON_SIZE } from "./parts.ts";
 
 /**
  * The sizes of a block known from its data alone, ported from the Fractal composer's render model
- * (`layout.ts`). `fixedMain` reads them to plan a row / column; each block strategy reads its own.
+ * (`layout.ts`). Each block strategy reads its own, to draw the block and to answer its
+ * `BlockLayout.fixedMain` when a row / column plans its main axis.
  */
 
 export function nonNegative(edges: Edges | undefined): Edges {

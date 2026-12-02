@@ -57,3 +57,11 @@ export function viewportPaddingCss(data: Data): Style {
 export function withKeyboardDismiss(data: Data, part: BoxPart): BoxPart {
   return data.keyboard_dismiss_behavior === "on_drag" ? { ...part, keyboardDismiss: "on_drag" } : part;
 }
+
+/**
+ * Whether a scroll view scrolls along `dim` ("w": horizontal, "h": vertical): its own scroll axis
+ * (`is_vertical`, default vertical), whose viewport a bounded ancestor bounds (`BlockLayout.scrollsAlong`).
+ */
+export function scrollsOwnAxis(data: Data, dim: "w" | "h"): boolean {
+  return (data.is_vertical === false) === (dim === "w");
+}

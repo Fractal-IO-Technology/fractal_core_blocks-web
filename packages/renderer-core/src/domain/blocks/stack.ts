@@ -1,11 +1,11 @@
-import type { BlockData, BlockRenderer } from "../block-renderer.ts";
+import type { BlockData, BlockLayout, BlockRenderer, Layout } from "../block-renderer.ts";
 import { CLIPS } from "../layout/elevation.ts";
-import { children, isFlex } from "../layout/fill.ts";
+import { children } from "../layout/fill.ts";
 import { flexPlans } from "../layout/flex.ts";
-import { atMostParent, hasNoBaseline } from "../layout/placement.ts";
+import { atMostParent } from "../layout/placement.ts";
 import { box, slot } from "../layout/parts.ts";
 import { sizing, within } from "../layout/sizing.ts";
-import type { Axis, BoxPart, RenderContext, Style } from "../render-tree.ts";
+import type { Axis, BoxPart, Fill, RenderContext, Style } from "../render-tree.ts";
 import { flexAlign } from "../style.ts";
 import { num, str } from "../values.ts";
 
@@ -71,13 +71,13 @@ function crossAlignment(alignment: string | undefined, vertical: boolean, crossB
  * Web deviation: a negative `spacing` (children overlapping) renders as 0, CSS `gap` cannot be
  * negative. `distribution` and the common keys are deprecated and ignored.
  */
-function renderStack(data: BlockData, context: RenderContext, placement: Style, vertical: boolean): BoxPart {
+function renderStack(data: BlockData, context: RenderContext, placement: Style, vertical: boolean, layout: Layout): BoxPart {
   const axis: Axis = vertical ? "v" : "h";
   const blocks = children(data);
   const spacing = num(data.spacing) ?? 0;
   const mainBounded = vertical ? context.hugH !== true : context.hugW !== true;
   const crossBounded = vertical ? context.hugW !== true : context.hugH !== true;
-  const plans = mainBounded ? flexPlans(blocks, axis, spacing) : undefined;
+  const plans = mainBounded ? flexPlans(blocks, axis, spacing, layout) : undefined;
   const reverseMain = vertical ? data.vertical_direction === "up" : data.text_direction === "rtl";
   const flipCross = vertical ? data.text_direction === "rtl" : data.vertical_direction === "up";
   const alignment = str(data.alignment);
@@ -104,8 +104,8 @@ function renderStack(data: BlockData, context: RenderContext, placement: Style, 
       slot(
         "children",
         within(context, axis, {
-          ...(isFlex(block) ? { flexChild: true, ...crossTight, ...plans?.[index] } : { flexChild: true, ...unbounded, rigid: true, ...crossTight }),
-          ...(onBaseline && hasNoBaseline(block) ? { noBaseline: true } : {}),
+          ...(layout.isFlex(block) ? { flexChild: true, ...crossTight, ...plans?.[index] } : { flexChild: true, ...unbounded, rigid: true, ...crossTight }),
+          ...(onBaseline && layout.hasNoBaseline(block) ? { noBaseline: true } : {}),
         }),
         index,
       ),
@@ -113,14 +113,49 @@ function renderStack(data: BlockData, context: RenderContext, placement: Style, 
   );
 }
 
+/**
+ * Contract 2.0 `row` / `column` (Flutter `Flex`, `RenderFlex`): greedy along the main axis with
+ * `main_axis_size: max` (the default; it fills a bounded main axis and hugs an unbounded one) or when
+ * a flex child takes the free space; greedy across it with `alignment: stretch` or when a child is
+ * (each child gets a loose cross axis, so a greedy one reaches the stack's maximum).
+ */
+function stackFill(data: BlockData, axis: Axis, layout: Layout): Fill {
+  const blocks = children(data);
+  const main = data.main_axis_size !== "min" || blocks.some((child) => layout.isFlex(child));
+  const cross =
+    data.alignment === "stretch" ||
+    blocks.some((child) => {
+      const fill = layout.fillOf(child, axis, true);
+      return axis === "v" ? fill.w : fill.h;
+    });
+  return axis === "v" ? { w: cross, h: main } : { w: main, h: cross };
+}
+
+/**
+ * What a row / column answers its parent, on its own `axis`: its fill (`stackFill`), and its
+ * children's baseline (one with a baseline is enough), scroll and pin row (any child's). It sizes
+ * itself from its children.
+ */
+function stackLayout(axis: Axis): BlockLayout {
+  return {
+    fill: (data, _axis, _flexChild, layout) => stackFill(data, axis, layout),
+    hasNoBaseline: (data, layout) => children(data).every((child) => layout.hasNoBaseline(child)),
+    scrollsAlong: (data, dim, layout) => children(data).some((child) => layout.scrollsAlong(child, dim)),
+    holdsPinInput: (data, layout) => children(data).some((child) => layout.holdsPinInput(child)),
+    hugsChild: true,
+  };
+}
+
 /** Contract 2.0 `column`: a vertical `renderStack`. */
 export const columnRenderer: BlockRenderer = {
   type: "column",
-  render: (data, context, fill) => renderStack(data, context, sizing(fill, context), true),
+  layout: stackLayout("v"),
+  render: (data, context, fill, layout) => renderStack(data, context, sizing(fill, context), true, layout),
 };
 
 /** Contract 2.0 `row`: a horizontal `renderStack`. */
 export const rowRenderer: BlockRenderer = {
   type: "row",
-  render: (data, context, fill) => renderStack(data, context, sizing(fill, context), false),
+  layout: stackLayout("h"),
+  render: (data, context, fill, layout) => renderStack(data, context, sizing(fill, context), false, layout),
 };

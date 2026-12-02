@@ -1,17 +1,54 @@
-import type { BlockRenderer } from "../block-renderer.ts";
+import type { Data } from "../block-data.ts";
+import type { BlockLayout, BlockRenderer, Layout } from "../block-renderer.ts";
 import { cornerRadiiCss } from "../layout/corners.ts";
 import { CLIPS } from "../layout/elevation.ts";
-import { containerBounds } from "../layout/fill.ts";
+import { FULL_FILL, containerBounds } from "../layout/fill.ts";
 import type { AxisBounds } from "../layout/fill.ts";
 import { nonNegative } from "../layout/metrics.ts";
 import { discLayer, transformCss } from "../layout/paint.ts";
 import { withinParent } from "../layout/parent.ts";
 import { box, slot } from "../layout/parts.ts";
-import { tightened } from "../layout/placement.ts";
+import { childHasNoBaseline, childHoldsPinInput, childScrollsAlong, tightened } from "../layout/placement.ts";
 import { sizing, within } from "../layout/sizing.ts";
-import type { Fill, RenderContext, Style } from "../render-tree.ts";
+import type { Axis, Fill, RenderContext, Style } from "../render-tree.ts";
 import { alignmentOf, borderCss, boxPaintCss, cssBlendMode, flexAlign, isAlignment, joinShadows, paddingCss, resolveEdges, shadowCss } from "../style.ts";
 import { num, obj, str } from "../values.ts";
+
+/**
+ * Contract 2.0 `container` (Flutter `Container`): a tight axis never fills.
+ * Otherwise a container without a child, or with `alignment_geometry`, fills
+ * the axis (Flutter `BoxConstraints.expand()` / `Align`); one that only wraps
+ * its child is as greedy as the child.
+ */
+function containerFill(data: Data, layout: Layout): Fill {
+  const { w, h } = containerBounds(data);
+  const greedy = data.child === undefined || isAlignment(data.alignment_geometry) ? FULL_FILL : layout.fillOf(data.child, "v");
+  return { w: w.exact === undefined && greedy.w, h: h.exact === undefined && greedy.h };
+}
+
+/**
+ * The main-axis length of a `container` in a row / column laid out on `axis`: its exact bound there
+ * (`size` or equal constraints), when it has no margin; `undefined` otherwise.
+ */
+function containerFixedMain(data: Data, axis: Axis): number | undefined {
+  const margin = nonNegative(resolveEdges(data.margin));
+  if (margin.top + margin.bottom + margin.start + margin.end > 0) return undefined;
+  return containerBounds(data)[axis === "v" ? "h" : "w"].exact;
+}
+
+/**
+ * What a `container` answers its parent: its fill (`containerFill`) and fixed length; its child's
+ * baseline (none without one); its child's scroll and pin row on an axis without an exact bound.
+ * It sizes itself from its child.
+ */
+const containerLayout: BlockLayout = {
+  fill: (data, _axis, _flexChild, layout) => containerFill(data, layout),
+  fixedMain: containerFixedMain,
+  hasNoBaseline: childHasNoBaseline,
+  scrollsAlong: (data, dim, layout) => containerBounds(data)[dim].exact === undefined && childScrollsAlong(data, dim, layout),
+  holdsPinInput: (data, layout) => containerBounds(data).w.exact === undefined && childHoldsPinInput(data, layout),
+  hugsChild: true,
+};
 
 /**
  * Contract 2.0 `container`, following Flutter `Container.build`: the decoration box is sized by
@@ -24,6 +61,7 @@ import { num, obj, str } from "../values.ts";
  */
 export const containerRenderer: BlockRenderer = {
   type: "container",
+  layout: containerLayout,
   render(data, context, fill) {
     const { w, h } = containerBounds(data);
     const margin = nonNegative(resolveEdges(data.margin));

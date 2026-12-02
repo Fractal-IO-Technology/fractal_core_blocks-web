@@ -1,7 +1,6 @@
 import type { Data } from "../block-data.ts";
-import type { BlockRenderer } from "../block-renderer.ts";
+import type { BlockRenderer, Layout } from "../block-renderer.ts";
 import { cornerRadiiCss } from "../layout/corners.ts";
-import { fixedMain } from "../layout/flex.ts";
 import { atLeastZero, nonNegative } from "../layout/metrics.ts";
 import { discLayer } from "../layout/paint.ts";
 import { withinParent } from "../layout/parent.ts";
@@ -62,12 +61,14 @@ const LIST_TILE_HOVERED: Ink = { color: "#000000", alpha: 0.04 };
  */
 export const listRowRenderer: BlockRenderer = {
   type: "list_row",
-  render(data, context) {
+  // Flutter `ListTile`: fills a bounded width (0 wide on an unbounded one), hugs its height (S32).
+  layout: { fill: () => ({ w: true, h: false }) },
+  render(data, context, _fill, layout) {
     const tile = tileOf(data);
-    const { area, tileHeight, fixed } = titleArea(data, tile);
+    const { area, tileHeight, fixed } = titleArea(data, tile, layout);
     const row: SideRow = { alignment: tile.alignment, three: tile.three, tileHeight, padding: tile.vPad };
-    const leadingPart = side(data, tile, row, true);
-    const trailingPart = side(data, tile, row, false);
+    const leadingPart = side(data, tile, row, true, layout);
+    const trailingPart = side(data, tile, row, false, layout);
 
     // The leading, the title area and the trailing room's gap share one lane that shrinks to the
     // inner width less the trailing: the trailing ends at the inner end and the title starts at
@@ -196,12 +197,12 @@ function tileOf(data: Data): Tile {
  * target; two / three lines at Flutter's baselines in exactly the target (`fixed`), or stacked when
  * they do not fit.
  */
-function titleArea(data: Data, tile: Tile): { area: BoxPart; tileHeight: number; fixed: boolean } {
+function titleArea(data: Data, tile: Tile, layout: Layout): { area: BoxPart; tileHeight: number; fixed: boolean } {
   const { vPad, target, three, dense, step } = tile;
   const titleDim = slotDimension(data.title_dimension);
   const subtitleDim = slotDimension(data.subtitle_dimension);
-  const titleSize = slotExtent(data.title_block, tile.titleText, titleDim.h);
-  const subtitleSize = slotExtent(data.subtitle_block, tile.subtitleText, subtitleDim.h);
+  const titleSize = slotExtent(data.title_block, tile.titleText, layout, titleDim.h);
+  const subtitleSize = slotExtent(data.subtitle_block, tile.subtitleText, layout, subtitleDim.h);
   const titleKids = (extra: Style = {}): RenderPart[] => (data.title_block === undefined ? [] : [textSlot("title_block", titleDim, tile.title, extra)]);
   const subtitleKids = (extra: Style = {}): RenderPart[] => (data.subtitle_block === undefined ? [] : [textSlot("subtitle_block", subtitleDim, tile.subtitle, extra)]);
   const stacked = (self: string, parts: RenderPart[]): BoxPart =>
@@ -225,13 +226,13 @@ function titleArea(data: Data, tile: Tile): { area: BoxPart; tileHeight: number;
 }
 
 /** A leading (`start_block`) / trailing (`end_block`): a 0-tall wrapper (it never grows the height) around its slot box. */
-function side(data: Data, tile: Tile, row: SideRow, leading: boolean): BoxPart | undefined {
+function side(data: Data, tile: Tile, row: SideRow, leading: boolean, layout: Layout): BoxPart | undefined {
   const key = leading ? "start_block" : "end_block";
   if (data[key] === undefined) return undefined;
   const { cap, gap } = tile;
   const dim = slotDimension(data[leading ? "start_dimension" : "end_dimension"]);
   const boxHeight = dim.h === undefined ? undefined : Math.min(dim.h, cap);
-  const blockHeight = fixedMain(data[key], "v");
+  const blockHeight = layout.fixedMain(data[key], "v");
   const childHeight = boxHeight ?? (blockHeight === undefined ? undefined : Math.min(cap, blockHeight));
   const { self, own } = tileSlotPlacement(row, leading, childHeight);
   const sized = dim.w !== undefined || dim.h !== undefined;

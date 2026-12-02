@@ -30,6 +30,13 @@ import type { Ink } from "./material.ts";
  */
 export const iconButtonRenderer: BlockRenderer = {
   type: "icon_button",
+  layout: {
+    // Its frame, from its data alone (the tap target included).
+    fixedMain(data, axis) {
+      const { frame } = iconButtonMetrics(data);
+      return axis === "v" ? frame.height : frame.width;
+    },
+  },
   render(data, context, fill) {
     const { visual, frame, padding } = iconButtonMetrics(data);
     const variant = ICON_BUTTON_VARIANTS.find((name) => name === data.variant) ?? "standard";

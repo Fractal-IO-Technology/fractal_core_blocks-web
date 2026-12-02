@@ -15,7 +15,7 @@ import { KEYBOARD_INPUT_MODES } from "./field.ts";
  * The row keeps its natural width: inside a bounded parent narrower than it, the end margin
  * `min(0px, 100% - natural)` pulls back exactly the overflow, so the row sits at the parent's start
  * and runs past its end whatever the parent's alignment (the hugging ancestors are capped at their
- * parent, see `cappedAtParent`). The margin is 0 while the parent is still sized from its content
+ * parent, see `cappedAtParent` and its `layout.holdsPinInput`). The margin is 0 while the parent is still sized from its content
  * (`-1000 * 100%` is 0 there), so a parent wide enough still hugs the full row. On an unbounded width
  * (a row's main axis) there is nothing to overflow and the boxes after it follow it.
  * The numeric keyboards (`number_pad`, `phone_pad`, `decimal_pad`) keep digits only. `value` is drawn
@@ -24,6 +24,8 @@ import { KEYBOARD_INPUT_MODES } from "./field.ts";
  */
 export const pinInputRenderer: BlockRenderer = {
   type: "pin_input",
+  // Its row never shrinks, so hugging ancestors are capped at their parent (S25).
+  layout: { holdsPinInput: () => true },
   render(data, context, fill) {
     const cell = obj(data.cell) ?? {};
     const config = obj(data.config) ?? {};

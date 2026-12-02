@@ -37,6 +37,8 @@ import { num, obj, str } from "../values.ts";
  */
 export const progressTrackRenderer: BlockRenderer = {
   type: "stat_progress_track",
+  // Fills a bounded width, hugs its height.
+  layout: { fill: () => ({ w: true, h: false }) },
   render(data, context) {
     const value = Math.max(0, Math.min(1, num(data.fill_fraction) ?? 0));
     const height = Math.max(0, num(obj(data.size)?.height) ?? 4);
