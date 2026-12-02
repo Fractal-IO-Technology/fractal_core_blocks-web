@@ -7,7 +7,7 @@ The Fractal IO renderer for the web. It draws Fractal screens, the JSON that `@f
 | `@fractalio/renderer-core` | Framework-free TypeScript. It turns a screen into a render tree and runs actions and listeners. No React, no DOM. |
 | `@fractalio/react` | React components that draw that render tree. |
 
-Status: in migration. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy, the open `BlockRegistry` and `renderBlock`; `defaultRegistry` renders all 27 block types of the contract. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` exports nothing yet.
+Status: in migration. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy, the open `BlockRegistry` and `renderBlock`; `defaultRegistry` renders all 27 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` exports nothing yet.
 
 ```ts
 import { BlockRegistry, ROOT_CONTEXT, defaultRegistry, renderBlock } from "@fractalio/renderer-core";
@@ -39,7 +39,7 @@ renderer-core:  adapters  ->  application  ->  domain
 
 ## Migration gate
 
-`test/render-snapshots/` holds the Fractal composer's render tree of every screen and layout probe of the `@fractalio/spec` conformance suite, recorded with `node scripts/check-render-snapshots.ts --update` in fractal-composer. `test/render-snapshots.test.ts` walks each tree next to its screen and checks that every block whose type `defaultRegistry` renders produces exactly the recorded part. A block type moves here only when it passes. Each block also has recorded cases from the composer's own `renderBlock` (`packages/renderer-core/test/blocks/`) for what the screens do not reach. The snapshots belong to one spec version; bumping `@fractalio/spec` means re-recording them in the composer first.
+`test/render-snapshots/` holds the Fractal composer's render tree of every screen and layout probe of the `@fractalio/spec` conformance suite, recorded with `node scripts/check-render-snapshots.ts --update` in fractal-composer. `test/render-snapshots.test.ts` walks each tree next to its screen and checks that every block whose type `defaultRegistry` renders produces exactly the recorded part, in both appearances: `render`, and `blueprint` through `blueprintPart`. A block type moves here only when it passes. Each block also has recorded cases from the composer's own `renderBlock` (`packages/renderer-core/test/blocks/`) for what the screens do not reach. The snapshots belong to one spec version; bumping `@fractalio/spec` means re-recording them in the composer first.
 
 ## Develop
 

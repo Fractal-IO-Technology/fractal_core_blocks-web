@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BlockRegistry, defaultRegistry, renderBlock } from "../packages/renderer-core/src/index.ts";
+import { BlockRegistry, blueprintPart, defaultRegistry, renderBlock } from "../packages/renderer-core/src/index.ts";
 import type { RenderContext } from "../packages/renderer-core/src/index.ts";
 import { checkScreen, countNodes, recordedTree } from "./snapshot-gate.ts";
 import type { Renderer } from "./snapshot-gate.ts";
@@ -43,6 +43,21 @@ describe("render snapshots", () => {
   it.each(screens)("$name: every registered block renders as the composer recorded it", ({ name, file }) => {
     const recorded = recordedTree(join(snapshots, `${name}.json.gz`));
     const result = checkScreen(name, screenOf(file), recorded, rendererOf(defaultRegistry));
+    expect(result.unresolved).toEqual([]);
+    expect(result.nodes).toBe(countNodes(recorded));
+    expect(result.mismatches).toEqual([]);
+  });
+
+  it.each(screens)("$name: the blueprint of every registered block is what the composer recorded", ({ name, file }) => {
+    const recorded = recordedTree(join(snapshots, `${name}.json.gz`), "blueprint");
+    const blueprint: Renderer = {
+      has: (type) => defaultRegistry.has(type),
+      render: (block, context: RenderContext) => {
+        const part = renderBlock(block, context, defaultRegistry);
+        return part === null ? null : blueprintPart(part);
+      },
+    };
+    const result = checkScreen(name, screenOf(file), recorded, blueprint);
     expect(result.unresolved).toEqual([]);
     expect(result.nodes).toBe(countNodes(recorded));
     expect(result.mismatches).toEqual([]);
