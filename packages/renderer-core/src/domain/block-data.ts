@@ -43,6 +43,32 @@ function decoded(type: IosBlockType, data: Data): Data {
   return result;
 }
 
+/**
+ * Why a block cannot stand as a screen's root, or `undefined` when it can. The spec's receiver rules
+ * apply (README "Versioning": unknown keys are ignored, a nested block of an unknown type is
+ * skipped), so only the root itself is checked, the way the Android renderer refuses a response
+ * screen: it must be a contract block, and none of its own keys may hold a value of the wrong JSON
+ * type or outside its enumeration (deprecated keys included: they are still part of the contract).
+ * Child blocks and `$bind` values are not checked.
+ */
+export function rootBlockProblem(block: unknown): string | undefined {
+  const node = obj(block);
+  const type = str(node?.type);
+  if (type === undefined || !(IOS_BLOCK_TYPES as readonly string[]).includes(type)) return `the root block's type ${JSON.stringify(node?.type)} is not a block type of the contract`;
+  const data = node?.data === undefined ? {} : obj(node.data);
+  if (data === undefined) return "the root block's data is not an object";
+  const shape = iosBlockDataSchemas[type as IosBlockType].shape as Record<string, { safeParse(value: unknown): ParseResult } | undefined>;
+  const refused = Object.entries(data).find(([key, value]) => {
+    if (isBlockValue(value) || JSON.stringify(value)?.includes('"$bind"') === true) return false;
+    const result = shape[key]?.safeParse(value);
+    return result !== undefined && !result.success && result.error.issues.some((issue) => ROOT_REFUSALS.includes(issue.code));
+  });
+  return refused === undefined ? undefined : `the root block's '${refused[0]}' has a value of the wrong type or outside its enumeration`;
+}
+
+/** What makes a root key undecodable: a wrong JSON type, or a value outside an enumeration. */
+const ROOT_REFUSALS: readonly string[] = ["invalid_type", "invalid_value"];
+
 /** A child block slot's value: a block or a list of blocks. */
 function isBlockValue(value: unknown): boolean {
   const isBlock = (entry: unknown) => typeof obj(entry)?.type === "string";
