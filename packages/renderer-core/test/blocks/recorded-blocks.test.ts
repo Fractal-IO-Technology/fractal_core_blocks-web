@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { defaultRegistry, renderBlock } from "../../src/index.ts";
+import type { RenderContext } from "../../src/index.ts";
+import divider from "./recorded/divider.json" with { type: "json" };
+import spacer from "./recorded/spacer.json" with { type: "json" };
+import text from "./recorded/text.json" with { type: "json" };
+
+/**
+ * The block strategies against the Fractal composer's own `renderBlock`: each `recorded/<type>.json`
+ * holds a corpus of blocks of one type, each laid out in several contexts and rendered by the
+ * composer at be52e31 (`@fractalio/spec` 2.3.2). It reaches what the conformance screens do not,
+ * such as text truncation and spacers in every flex plan.
+ */
+interface Recorded {
+  readonly about: string;
+  readonly cases: readonly { readonly block: unknown; readonly context: unknown; readonly out: unknown }[];
+}
+
+const RECORDED: Readonly<Record<string, Recorded>> = { divider, spacer, text };
+
+describe.each(Object.entries(RECORDED))("%s rendered as the composer renders it", (type, recorded) => {
+  it("is a corpus of that block type", () => {
+    expect(recorded.cases.length).toBeGreaterThan(0);
+    for (const { block } of recorded.cases) expect((block as { type: unknown }).type).toBe(type);
+  });
+
+  it.each(recorded.cases.map((entry, index) => ({ ...entry, name: `${String(index)} ${JSON.stringify(entry.block).slice(0, 120)} in ${JSON.stringify(entry.context)}` })))(
+    "$name",
+    ({ block, context, out }) => {
+      expect(JSON.stringify(renderBlock(block, context as RenderContext, defaultRegistry))).toBe(JSON.stringify(out));
+    },
+  );
+});

@@ -49,6 +49,24 @@ describe("render snapshots", () => {
   });
 });
 
+describe("the built-in registry", () => {
+  /** The block types that have moved from the composer so far, in the order they moved. */
+  const MIGRATED = ["divider", "spacer", "text"];
+
+  it("renders the block types that have moved", () => {
+    expect(defaultRegistry.types()).toEqual(MIGRATED);
+  });
+
+  it("has each of them checked against the recorded screens", () => {
+    const checked: Record<string, number> = {};
+    for (const { name, file } of screens) {
+      const result = checkScreen(name, screenOf(file), recordedTree(join(snapshots, `${name}.json.gz`)), rendererOf(defaultRegistry));
+      for (const [type, count] of Object.entries(result.checked)) checked[type] = (checked[type] ?? 0) + count;
+    }
+    for (const type of MIGRATED) expect(checked[type], type).toBeGreaterThan(0);
+  });
+});
+
 describe("the gate", () => {
   const screen = screens.find((entry) => entry.name === "alert");
 
