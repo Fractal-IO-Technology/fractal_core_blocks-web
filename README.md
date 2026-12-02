@@ -7,7 +7,7 @@ The Fractal IO renderer for the web. It draws Fractal screens, the JSON that `@f
 | `@fractalio/renderer-core` | Framework-free TypeScript. It turns a screen into a render tree and runs actions and listeners. No React, no DOM. |
 | `@fractalio/react` | React components that draw that render tree. |
 
-Status: in migration. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy with its optional `BlockLayout`, the open `BlockRegistry` (whose `layout` answers what a parent asks about a child) and `renderBlock`; `defaultRegistry` renders all 27 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` draws a screen with `FractalScreen` (see below).
+Status: 0.x, so a minor version may change the API (see `CHANGELOG.md`). Each package has its own README, the page npm shows. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy with its optional `BlockLayout`, the open `BlockRegistry` (whose `layout` answers what a parent asks about a child) and `renderBlock`; `defaultRegistry` renders all 27 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` draws a screen with `FractalScreen` (see below).
 
 ```ts
 import { BlockRegistry, ROOT_CONTEXT, defaultRegistry, renderBlock } from "@fractalio/renderer-core";
@@ -154,7 +154,21 @@ npm run check
 
 ## Release
 
-Push a tag `v<version>`. Both packages carry that version, and `@fractalio/react` depends on that exact core version. `publish.yml` checks this, runs `check` and publishes through npm trusted publishing, with no token. The first version of each package is published by hand.
+Both packages always carry the same version, and `@fractalio/react` depends on that exact core version.
+
+1. On a branch: add the version's section to `CHANGELOG.md`, set `version` in both `packages/*/package.json` and `@fractalio/react`'s `@fractalio/renderer-core` dependency to it, and run `npm install` so the lockfile follows. Merge it to `main`.
+2. Only for the first version of a package, by hand, from `main`: npm trusts a workflow only for a package that already exists. Run `npm run check`, then publish the core first so the React package never points at a missing version (npm asks for the account's second factor):
+
+   ```bash
+   npm publish -w @fractalio/renderer-core --access public
+   ```
+
+   ```bash
+   npm publish -w @fractalio/react --access public
+   ```
+
+   Then, on npmjs.com, add a trusted publisher to each package: GitHub Actions, repository `Fractal-IO-Technology/fractal_core_blocks-web`, workflow `publish.yml`. Push the tag `v<version>` too, so the release has its tag; the workflow finds both versions already on npm and skips them.
+3. Every later version: push the tag `v<version>` on `main`. `publish.yml` checks that the tag matches both versions and the dependency, runs `check` and publishes through trusted publishing, with no token.
 
 ## License
 
