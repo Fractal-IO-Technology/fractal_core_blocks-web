@@ -52,18 +52,26 @@ function decoded(type: IosBlockType, data: Data): Data {
  * Child blocks and `$bind` values are not checked.
  */
 export function rootBlockProblem(block: unknown): string | undefined {
+  return blockProblem(block, "the root block");
+}
+
+/**
+ * Why `block` cannot be drawn, judged as {@link rootBlockProblem} judges a root block, or
+ * `undefined` when it can. `subject` names the block in the reason ("the root block").
+ */
+export function blockProblem(block: unknown, subject: string): string | undefined {
   const node = obj(block);
   const type = str(node?.type);
-  if (type === undefined || !(IOS_BLOCK_TYPES as readonly string[]).includes(type)) return `the root block's type ${JSON.stringify(node?.type)} is not a block type of the contract`;
+  if (type === undefined || !(IOS_BLOCK_TYPES as readonly string[]).includes(type)) return `${subject}'s type ${JSON.stringify(node?.type)} is not a block type of the contract`;
   const data = node?.data === undefined ? {} : obj(node.data);
-  if (data === undefined) return "the root block's data is not an object";
+  if (data === undefined) return `${subject}'s data is not an object`;
   const shape = iosBlockDataSchemas[type as IosBlockType].shape as Record<string, { safeParse(value: unknown): ParseResult } | undefined>;
   const refused = Object.entries(data).find(([key, value]) => {
     if (isBlockValue(value) || JSON.stringify(value)?.includes('"$bind"') === true) return false;
     const result = shape[key]?.safeParse(value);
     return result !== undefined && !result.success && result.error.issues.some((issue) => ROOT_REFUSALS.includes(issue.code));
   });
-  return refused === undefined ? undefined : `the root block's '${refused[0]}' has a value of the wrong type or outside its enumeration`;
+  return refused === undefined ? undefined : `${subject}'s '${refused[0]}' has a value of the wrong type or outside its enumeration`;
 }
 
 /** What makes a root key undecodable: a wrong JSON type, or a value outside an enumeration. */

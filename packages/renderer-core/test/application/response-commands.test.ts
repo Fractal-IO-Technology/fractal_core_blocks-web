@@ -33,8 +33,13 @@ describe("response commands", () => {
     expect(applied.map((entry) => entry.kind)).toEqual(["error", "screen", "navigate"]);
   });
 
-  it("knows the three kinds of the contract", () => {
-    expect(defaultResponseCommands.kinds()).toEqual(["screen", "navigate", "error"]);
+  it("a replace message hands the block id and the block to the target", () => {
+    const block = { type: "text", data: { id: "greeting", text: "Hello, Joni." } };
+    expect(run([{ replace: { block_id: "greeting", block } }]).applied).toEqual([{ kind: "replace", blockId: "greeting", block }]);
+  });
+
+  it("knows the four kinds of the contract", () => {
+    expect(defaultResponseCommands.kinds()).toEqual(["screen", "replace", "navigate", "error"]);
   });
 
   it("takes a new kind without touching the built-in ones", () => {

@@ -14,7 +14,7 @@ export interface InputChange<V> {
  * (`BlockCommon.event`) renderers do. Entries that are not objects or have no `event_id` are skipped.
  *
  * `event_data` is kept exactly as declared, the same object, since an action carries it unchanged
- * as its `context`; one that is not an object is left out.
+ * as its `context`; one that is not an object is left out. `local` is kept only as `true`.
  */
 export function firstEvent(data: LooseData, type: EventType): BlockEvent | undefined {
   if (!Array.isArray(data.events)) return undefined;
@@ -23,7 +23,7 @@ export function firstEvent(data: LooseData, type: EventType): BlockEvent | undef
     const id = str(event?.event_id);
     if (event === undefined || id === undefined || event.event_type !== type) continue;
     const eventData = obj(event.event_data);
-    return eventData === undefined ? { event_id: id, event_type: type } : { event_id: id, event_type: type, event_data: eventData };
+    return { event_id: id, event_type: type, ...(eventData === undefined ? {} : { event_data: eventData }), ...(event.local === true ? { local: true } : {}) };
   }
   return undefined;
 }

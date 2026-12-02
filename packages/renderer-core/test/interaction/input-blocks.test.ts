@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockInteraction, inputValueOf, isInputBlock, respondsTo } from "../../src/domain/interaction/index.ts";
+import { blockInteraction, holdsValue, inputValueKey, inputValueOf, isInputBlock, respondsTo } from "../../src/domain/interaction/index.ts";
 
 const onChange = { event_id: "changed", event_type: "on_change", event_data: { field: "x" } };
 const onComplete = { event_id: "completed", event_type: "on_complete" };
@@ -97,5 +97,49 @@ describe("respondsTo: whether an interaction would change anything", () => {
     expect(respondsTo("text", {}, { kind: "gesture", gesture: "on_tap" })).toBe(false);
     expect(respondsTo("text_button", { is_enabled: false, events: [onTap] }, { kind: "gesture", gesture: "on_tap" })).toBe(false);
     expect(respondsTo("check_box", { is_enabled: false, is_checked: true, events: [onChange] }, { kind: "gesture", gesture: "on_tap" })).toBe(false);
+  });
+});
+
+describe("inputValueKey: the data key that gives an input block its own value (spec README, Listening)", () => {
+  it("names the key each input's state is patched under", () => {
+    const keys = ["text_field", "search", "pin_input", "check_box", "bell_toggle", "dropdown_menu"].map(inputValueKey);
+    expect(keys).toEqual(["text", "text", "value", "is_checked", "is_on", "initial_selection"]);
+  });
+
+  it("is undefined for a block that is not an input", () => {
+    expect(inputValueKey("text")).toBeUndefined();
+    expect(inputValueKey("column")).toBeUndefined();
+  });
+
+  it("names the key every edit, tap and selection patches", () => {
+    const patched = [
+      blockInteraction("text_field", {}, { kind: "edit", text: "a" }).patch,
+      blockInteraction("search", {}, { kind: "edit", text: "a" }).patch,
+      blockInteraction("pin_input", {}, { kind: "edit", text: "1" }).patch,
+      blockInteraction("check_box", {}, { kind: "gesture", gesture: "on_tap" }).patch,
+      blockInteraction("bell_toggle", {}, { kind: "gesture", gesture: "on_tap" }).patch,
+      blockInteraction("dropdown_menu", { entries }, { kind: "select", value: "fr" }).patch,
+    ];
+    expect(patched.map((patch) => Object.keys(patch ?? {}))).toEqual([["text"], ["text"], ["value"], ["is_checked"], ["is_on"], ["initial_selection"]]);
+  });
+});
+
+describe("holdsValue: whether an input still holds the value a patch gave it", () => {
+  it("is true while the block can hold the value", () => {
+    expect(holdsValue("text_field", { text: "payload" }, { text: "typed" })).toBe(true);
+    expect(holdsValue("check_box", {}, { is_checked: true })).toBe(true);
+    expect(holdsValue("dropdown_menu", { entries }, { initial_selection: "fr" })).toBe(true);
+  });
+
+  it("is false for a dropdown_menu whose entries no longer have the selected value", () => {
+    expect(holdsValue("dropdown_menu", { entries: [{ value: "es", label: "Spain" }], initial_selection: "es" }, { initial_selection: "fr" })).toBe(false);
+  });
+
+  it("is false for a pin_input whose length no longer fits the value", () => {
+    expect(holdsValue("pin_input", { length: 2 }, { value: "1234" })).toBe(false);
+  });
+
+  it("is false for a block that is not an input", () => {
+    expect(holdsValue("text", {}, { text: "x" })).toBe(false);
   });
 });

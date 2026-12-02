@@ -26,6 +26,7 @@ function setup(overrides: Partial<ActionSessionOptions> = {}) {
         screenId = document.screen_id;
         target.showScreen(document);
       },
+      replaceBlock: (blockId, block) => target.replaceBlock(blockId, block),
       navigate: (id) => target.navigate(id),
       error: (code, message) => target.error(code, message),
     },
@@ -107,6 +108,21 @@ describe("ActionSession: what is sent", () => {
 
     expect(first.message).toMatchObject({ action: { screen_id: "booking", timestamp: "2026-11-17T03:45:00Z", values: { passenger_name: "Alex" } } });
     expect(second.message).toMatchObject({ action: { screen_id: "booking", timestamp: "2026-11-17T03:46:00.250Z", values: { passenger_name: "Alex Rosario" } } });
+  });
+
+  it("sends the values it is given with an event instead of reading them, and the target block id", async () => {
+    const { sender, values, session } = setup();
+    values.register("name", () => "now");
+
+    session.fire({ ...tap("hello_greet"), targetBlockId: "greeting" }, { values: { name: "when it fired" } });
+    session.fire(tap("plain"), { values: undefined });
+    const [first, second] = [await sender.nth(0), await sender.nth(0)];
+    first.answer(navigateTo("x"));
+    const third = await sender.nth(1);
+
+    expect(second).toBe(first);
+    expect(first.message).toMatchObject({ action: { name: "hello_greet", target_block_id: "greeting", values: { name: "when it fired" } } });
+    expect((third.message as { action: Record<string, unknown> }).action).not.toHaveProperty("values");
   });
 
   it("sends no values when no input is registered", async () => {
