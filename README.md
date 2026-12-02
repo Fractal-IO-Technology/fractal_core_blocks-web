@@ -7,7 +7,7 @@ The Fractal IO renderer for the web. It draws Fractal screens, the JSON that `@f
 | `@fractalio/renderer-core` | Framework-free TypeScript. It turns a screen into a render tree and runs actions and listeners. No React, no DOM. |
 | `@fractalio/react` | React components that draw that render tree. |
 
-Status: in migration. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy with its optional `BlockLayout`, the open `BlockRegistry` (whose `layout` answers what a parent asks about a child) and `renderBlock`; `defaultRegistry` renders all 27 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` exports nothing yet.
+Status: in migration. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy with its optional `BlockLayout`, the open `BlockRegistry` (whose `layout` answers what a parent asks about a child) and `renderBlock`; `defaultRegistry` renders all 27 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` draws a screen with `FractalScreen` (see below).
 
 ```ts
 import { BlockRegistry, ROOT_CONTEXT, defaultRegistry, renderBlock } from "@fractalio/renderer-core";
@@ -31,6 +31,32 @@ const withMeter = registry.with({
 
 Each strategy answers its own layout questions (`fill`, `fixedMain`, `hasNoBaseline`, `scrollsAlong`, `holdsPinInput`, `packs`, `flexChild`, `hugsChild`); the layout kernel asks them through the registry's `Layout` and names no block type. `renderBlock` passes that `Layout` to `render` as its fourth argument, so a renderer that calls another one (a built-in it wraps, say) passes it on. A renderer that replaces a built-in type in a registry built with `BlockRegistry.of` keeps that type's layout only if it carries it, for example `{ ...defaultRegistry.get("text"), render: myText }` or `layout: defaultRegistry.get("text")?.layout`.
 
+## Drawing a screen in React
+
+`FractalScreen` draws a screen's root block JSON as the Fractal composer's preview does, from small presentational atoms (`BoxAtom`, `TextAtom`, `ImageAtom`, `IconAtom`, and each slot drawn as its block). It is hook-free, so it renders on the server too.
+
+```tsx
+import { FRACTAL_STYLES, FractalScreen } from "@fractalio/react";
+
+<>
+  {/* Once per page: press and hover overlays and the blueprint outline. */}
+  <style>{FRACTAL_STYLES}</style>
+  <FractalScreen block={screen.data} />
+</>;
+```
+
+| Prop | Default | What it does |
+| --- | --- | --- |
+| `block` | required | The screen's root block (`{ type, data }`). |
+| `registry` | `defaultRegistry` | The renderers to draw with; add a block type of your own with `defaultRegistry.with(...)`. |
+| `appearance` | `"render"` | `"blueprint"` keeps the layout and draws only the structure; draw it inside `blueprintScreenStyle(...)`. |
+| `icons` | `LucideIcons` | The `IconProvider` that draws each glyph from its SF Symbol name. |
+| `renderBlockFrame` | a `div` | `(info, children) => ReactNode`: draws each block's frame. `info` holds the block's `key`, `type`, `id`, `path`, `part` and the frame `props` to spread, so an editor can add selection or drop targets without a wrapper element. |
+
+The package has no CSS framework: press and hover states are `data-fio-*` attributes (`data-fio-press`, `data-fio-state-layer`, `data-fio-bar`, `data-fio-bar-layer`, `data-fio-blueprint`), and `FRACTAL_STYLES` is the stylesheet that shows them. Put the string in a `<style>` element or in your own CSS bundle. Without it the layout is the same, but overlays stay hidden and the blueprint has no outlines.
+
+Typing into a `pin_input`, a `search` bar or a `dropdown_menu` field, and opening a dropdown menu, are not drawn yet: those fields render their static state.
+
 ## Architecture
 
 The dependency rule points inward, and `eslint.config.js` enforces it:
@@ -50,6 +76,8 @@ renderer-core:  adapters  ->  application  ->  domain
 ## Migration gate
 
 `test/render-snapshots/` holds the Fractal composer's render tree of every screen and layout probe of the `@fractalio/spec` conformance suite, recorded with `node scripts/check-render-snapshots.ts --update` in fractal-composer. `test/render-snapshots.test.ts` walks each tree next to its screen and checks that every block whose type `defaultRegistry` renders produces exactly the recorded part, in both appearances: `render`, and `blueprint` through `blueprintPart`. A block type moves here only when it passes. Each block also has recorded cases from the composer's own `renderBlock` (`packages/renderer-core/test/blocks/`) for what the screens do not reach. The snapshots belong to one spec version; bumping `@fractalio/spec` means re-recording them in the composer first.
+
+`packages/react/test/screen/markup/` holds the composer `Wireframe`'s static markup of the same screens, in both appearances. `markup-gate.test.tsx` checks that `FractalScreen` draws the same markup after a documented normalization (editor-only attributes dropped, Tailwind state classes mapped to `data-fio-*` attributes, attributes sorted), and fails on any other difference.
 
 ## Develop
 

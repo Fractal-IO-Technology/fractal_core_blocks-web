@@ -9,7 +9,8 @@ export default defineProject({
   test: {
     name: "react",
     include: ["test/**/*.test.{ts,tsx}"],
-    // The first components arrive with FractalScreen (odd/tasks/react-renderer.md, T4).
-    passWithNoTests: true,
+    // React Testing Library renders into a DOM.
+    environment: "jsdom",
+    setupFiles: ["test/screen/setup.ts"],
   },
 });
