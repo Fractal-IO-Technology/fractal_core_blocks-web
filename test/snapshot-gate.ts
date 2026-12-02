@@ -40,10 +40,10 @@ export interface Renderer {
   render(block: unknown, context: RenderContext): unknown;
 }
 
-/** The recorded render tree of a snapshot file (the `render` appearance). */
-export function recordedTree(file: string): RecordedNode {
-  const appearances = JSON.parse(gunzipSync(readFileSync(file)).toString("utf8")) as { render: RecordedNode };
-  return appearances.render;
+/** The recorded render tree of a snapshot file in one appearance: `render` (default) or `blueprint`. */
+export function recordedTree(file: string, appearance: "render" | "blueprint" = "render"): RecordedNode {
+  const appearances = JSON.parse(gunzipSync(readFileSync(file)).toString("utf8")) as Readonly<Record<"render" | "blueprint", RecordedNode>>;
+  return appearances[appearance];
 }
 
 /** Compares `renderer` with the recorded tree of `screen` (the screen's root block). */

@@ -17,6 +17,8 @@ import { BUILT_IN_RENDERERS } from "./domain/blocks/index.ts";
 export { BlockRegistry } from "./domain/block-renderer.ts";
 export type { BlockData, BlockRenderer } from "./domain/block-renderer.ts";
 export { renderBlock } from "./domain/render-block.ts";
+export { BLUEPRINT_INK, BLUEPRINT_PAPER, blueprintPart, blueprintScreenStyle, blueprintStyle } from "./domain/blueprint.ts";
+export type { PreviewAppearance } from "./domain/blueprint.ts";
 export { ROOT_CONTEXT } from "./domain/render-tree.ts";
 export type {
   Axis,
