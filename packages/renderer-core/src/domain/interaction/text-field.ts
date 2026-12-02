@@ -12,7 +12,7 @@ function takesInput(data: LooseData): boolean {
 }
 
 /** The text a `text_field` holds: `text`, empty when absent. */
-function fieldText(data: LooseData): string {
+export function textFieldText(data: LooseData): string {
   return typeof data.text === "string" ? data.text : "";
 }
 
@@ -22,7 +22,7 @@ function fieldText(data: LooseData): string {
  * `on_change` is posted. A disabled or read-only field keeps its text and posts nothing.
  */
 export function textFieldEdit(data: LooseData, text: string): InputChange<string> {
-  const current = fieldText(data);
+  const current = textFieldText(data);
   if (!takesInput(data)) return { value: current, events: [] };
   const maxLength = num(obj(data.decoration)?.max_length);
   const value = maxLength === undefined ? text : truncateToCharacters(text, Math.floor(maxLength));

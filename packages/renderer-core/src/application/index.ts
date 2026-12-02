@@ -6,8 +6,14 @@
 export type { ActionFailure } from "./action-failure.ts";
 export { ACTION_PROTOCOL_VERSION, buildActionMessage } from "./action-message.ts";
 export type { ActionMessageInput } from "./action-message.ts";
+export { ActionScreenState } from "./action-screen-state.ts";
+export type { ScreenDocument } from "./action-screen-state.ts";
+export { connectActionSession } from "./action-screen-session.ts";
+export type { ActionScreenConnection, ActionScreenSessionOptions } from "./action-screen-session.ts";
 export { ActionSession } from "./action-session.ts";
 export type { ActionSessionOptions } from "./action-session.ts";
+export { blockAt, blockDataOf, blockIdOf, blocksOf, blockTypeOf, formatBlockPath, slotBlock, withBlockData } from "./block-tree.ts";
+export type { BlockEntry, BlockPath, BlockPathSegment } from "./block-tree.ts";
 export { InputValues } from "./input-values.ts";
 export type { InputReader, InputSnapshot, InputValue } from "./input-values.ts";
 export type { ActionReply, ActionRequest, ActionSender, Clock } from "./ports.ts";

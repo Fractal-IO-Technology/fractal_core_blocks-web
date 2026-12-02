@@ -5,7 +5,7 @@ import { posted } from "./declared-events.ts";
 import { gestureEvents } from "./gestures.ts";
 
 /** The text a `search` holds: `text`, empty when absent. */
-function searchText(data: LooseData): string {
+export function searchText(data: LooseData): string {
   return typeof data.text === "string" ? data.text : "";
 }
 

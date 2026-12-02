@@ -1,9 +1,10 @@
+import type { InputValue } from "../domain/interaction/input-blocks.ts";
+
 /**
- * The value an input block puts in an action's `values` (`@fractalio/spec` README, "Input blocks"):
- * the text of a `text_field`, `pin_input` or `search`, the state of a `check_box` or `bell_toggle`,
- * the selected `value` of a `dropdown_menu`, or `null` for an input with no value.
+ * The value an input block puts in an action's `values` (`@fractalio/spec` README, "Input blocks"),
+ * defined with the input blocks in the domain (`inputValueOf`).
  */
-export type InputValue = string | boolean | null;
+export type { InputValue };
 
 /** The values of a screen's inputs at one moment, keyed by block `id`. */
 export type InputSnapshot = Readonly<Record<string, InputValue>>;

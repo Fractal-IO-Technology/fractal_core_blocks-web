@@ -24,6 +24,11 @@ function pinValue(data: LooseData, text: string): string {
   return truncateToCharacters(kept, pinLength(data));
 }
 
+/** The value a `pin_input` holds: its `value` as the field keeps it (see `pinValue`), empty when absent. */
+export function pinInputValue(data: LooseData): string {
+  return pinValue(data, typeof data.value === "string" ? data.value : "");
+}
+
 /**
  * The user typing `text` into a `pin_input`: the value it then holds, and when that differs from
  * the current `value` the first declared `on_change`, followed by the first `on_complete` when the
@@ -31,7 +36,7 @@ function pinValue(data: LooseData, text: string): string {
  * (`config.is_enabled` false) keeps its value and posts nothing.
  */
 export function pinInputEdit(data: LooseData, text: string): InputChange<string> {
-  const current = pinValue(data, typeof data.value === "string" ? data.value : "");
+  const current = pinInputValue(data);
   if (!isEnabled(data)) return { value: current, events: [] };
   const value = pinValue(data, text);
   if (value === current) return { value, events: [] };
