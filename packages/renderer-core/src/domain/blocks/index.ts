@@ -12,6 +12,10 @@ import { spacerRenderer } from "./spacer.ts";
 import { columnRenderer, rowRenderer } from "./stack.ts";
 import { textButtonRenderer } from "./text-button.ts";
 import { textRenderer } from "./text.ts";
+import { gridRenderer } from "./grid.ts";
+import { listSectionRenderer } from "./list-section.ts";
+import { listRenderer } from "./list.ts";
+import { singleChildScrollRenderer } from "./scroll.ts";
 import type { BlockRenderer } from "../block-renderer.ts";
 
 /** The built-in block strategies, in the order they moved from the Fractal composer. */
@@ -32,4 +36,8 @@ export const BUILT_IN_RENDERERS: readonly BlockRenderer[] = [
   flexibleRenderer,
   containerRenderer,
   cardRenderer,
+  singleChildScrollRenderer,
+  gridRenderer,
+  listRenderer,
+  listSectionRenderer,
 ];
