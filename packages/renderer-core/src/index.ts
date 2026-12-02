@@ -9,6 +9,18 @@
  *   ports they need (ActionSender, Clock, IconProvider, FontProvider).
  * - `src/adapters`: default implementations of those ports, such as a fetch-based ActionSender.
  *
- * The public API is whatever this file exports; nothing is exported yet.
+ * The public API is whatever this file exports.
  */
-export {};
+import { BlockRegistry } from "./domain/block-renderer.ts";
+
+export { BlockRegistry } from "./domain/block-renderer.ts";
+export type { BlockData, BlockRenderer } from "./domain/block-renderer.ts";
+export { renderBlock } from "./domain/render-block.ts";
+export { ROOT_CONTEXT } from "./domain/render-tree.ts";
+export type { Axis, BoxPart, Fill, IconPart, ImagePart, ListStyle, RenderContext, RenderPart, SlotDefaults, SlotPart, Style, TextPart } from "./domain/render-tree.ts";
+
+/**
+ * The renderers of the built-in block types. Block types move here from the Fractal composer one
+ * by one, so this holds only the ones that have moved so far.
+ */
+export const defaultRegistry: BlockRegistry = BlockRegistry.of();
