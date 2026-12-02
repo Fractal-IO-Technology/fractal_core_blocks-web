@@ -130,6 +130,19 @@ export interface BoxPart {
    * A marker for a host that has a keyboard.
    */
   readonly keyboardDismiss?: "on_drag";
+  /**
+   * A press and hover group of its own for its `barLayer`s (a `search` frame, S27 D7; a `list_row`
+   * with an `on_tap`, S32 D17), apart from the press group of an `icon_button` in one of its slots,
+   * whose state layer keeps its own.
+   */
+  readonly searchBar?: true;
+  /**
+   * A `search` or `list_row` overlay (Flutter `overlayColor` / `highlightColor` on the `InkWell`,
+   * clipped to the shape): drawn transparent (`opacity: 0`) and shown while the enclosing `searchBar`
+   * group is pressed (`pressed`) or, on web only, hovered (`hovered`). Also a `stateLayer`, so a
+   * blueprint drops it.
+   */
+  readonly barLayer?: "pressed" | "hovered";
   /** The box's tooltip (Flutter `IconButton.tooltip`), drawn as the element's `title`. */
   readonly title?: string;
   /** The box's accessibility role: a button, a check box or a switch frame. */

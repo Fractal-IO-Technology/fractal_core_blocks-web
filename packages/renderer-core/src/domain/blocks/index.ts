@@ -13,6 +13,7 @@ import { columnRenderer, rowRenderer } from "./stack.ts";
 import { textButtonRenderer } from "./text-button.ts";
 import { textRenderer } from "./text.ts";
 import { gridRenderer } from "./grid.ts";
+import { listRowRenderer } from "./list-row.ts";
 import { listSectionRenderer } from "./list-section.ts";
 import { listRenderer } from "./list.ts";
 import { singleChildScrollRenderer } from "./scroll.ts";
@@ -40,4 +41,5 @@ export const BUILT_IN_RENDERERS: readonly BlockRenderer[] = [
   gridRenderer,
   listRenderer,
   listSectionRenderer,
+  listRowRenderer,
 ];
