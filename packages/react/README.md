@@ -1,6 +1,6 @@
 # @fractalio/react
 
-React components for Fractal IO screens: they draw the render tree of [`@fractalio/renderer-core`](https://www.npmjs.com/package/@fractalio/renderer-core), so a Fractal screen (the JSON that [`@fractalio/spec`](https://www.npmjs.com/package/@fractalio/spec) defines) looks on the web as it does on iOS and Android. React 19; icons through `lucide-react` by default.
+React components for Fractal IO screens: they draw the render tree of [`@fractalio/renderer-core`](https://www.npmjs.com/package/@fractalio/renderer-core), so a Fractal screen (the JSON that [`@fractalio/spec`](https://www.npmjs.com/package/@fractalio/spec) defines) looks on the web as it does on iOS and Android. React 19; icons through `lucide-react` by default. Render with `react-dom` (in the browser or with `react-dom/server`) or any other React 19 renderer.
 
 ```bash
 npm install @fractalio/react lucide-react react

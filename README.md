@@ -4,7 +4,7 @@ The Fractal IO renderer for the web. It draws Fractal screens, the JSON that `@f
 
 | Package | What it is |
 | --- | --- |
-| `@fractalio/renderer-core` | Framework-free TypeScript. It turns a screen into a render tree and runs actions and listeners. No React, no DOM. |
+| `@fractalio/renderer-core` | Framework-free TypeScript. It turns a screen into a render tree and runs the protocol's actions. No React, no DOM. |
 | `@fractalio/react` | React components that draw that render tree. |
 
 Status: 0.x, so a minor version may change the API (see `CHANGELOG.md`). Each package has its own README, the page npm shows. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy with its optional `BlockLayout`, the open `BlockRegistry` (whose `layout` answers what a parent asks about a child) and `renderBlock`; `defaultRegistry` renders all 27 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` draws a screen with `FractalScreen` (see below).
@@ -130,7 +130,7 @@ renderer-core:  adapters  ->  application  ->  domain
 ```
 
 - **domain**: the render tree, one renderer strategy per block type (with the layout its parent asks about), and an open block registry.
-- **application**: use cases (post an action, apply a response, run listeners) and the ports they need.
+- **application**: use cases (post an action, apply a response) and the ports they need.
 - **adapters**: default implementations of those ports, such as a `fetch`-based action sender.
 
 `test/boundaries.test.ts` proves each restriction.

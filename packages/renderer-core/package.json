@@ -1,7 +1,7 @@
 {
   "name": "@fractalio/renderer-core",
   "version": "0.1.0",
-  "description": "Fractal IO renderer core: turns Fractal screens into a framework-free render tree, and runs actions and listeners. No React, no DOM.",
+  "description": "Fractal IO renderer core: turns Fractal screens into a framework-free render tree, and runs the protocol's actions. No React, no DOM.",
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
