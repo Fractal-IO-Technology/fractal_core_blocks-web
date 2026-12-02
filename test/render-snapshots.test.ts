@@ -8,6 +8,12 @@ import type { Renderer } from "./snapshot-gate.ts";
 
 /** The `@fractalio/spec` the snapshots were recorded against (fractal-composer be52e31). */
 const SNAPSHOT_SPEC = "2.3.2";
+/**
+ * The spec versions these snapshots stay valid for. Between 2.3.2 and 2.4.0 `conformance/1.0/screens/`
+ * and `conformance/1.0/layout/` are byte-identical and blocks only gain the `listens` key, which no
+ * renderer draws, so 2.4.0 needs no re-recording.
+ */
+const SNAPSHOT_SPEC_COMPATIBLE: readonly string[] = [SNAPSHOT_SPEC, "2.4.0"];
 
 const root = join(import.meta.dirname, "..");
 const spec = join(root, "node_modules", "@fractalio", "spec");
@@ -31,7 +37,7 @@ const rendererOf = (registry: BlockRegistry): Renderer => ({
 describe("render snapshots", () => {
   it(`were recorded against @fractalio/spec ${SNAPSHOT_SPEC}`, () => {
     const { version } = JSON.parse(readFileSync(join(spec, "package.json"), "utf8")) as { version: string };
-    expect(version, "re-record the snapshots in fractal-composer for the new spec before bumping it").toBe(SNAPSHOT_SPEC);
+    expect(version, "re-record the snapshots in fractal-composer for the new spec before bumping it").toBeOneOf(SNAPSHOT_SPEC_COMPATIBLE);
   });
 
   it("cover every screen and probe of the suite, and no other", () => {

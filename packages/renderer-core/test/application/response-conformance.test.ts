@@ -9,6 +9,10 @@ import { answering, FakeClock, ok, RecordingTarget, tap } from "./fakes.ts";
 function expected(messages: readonly Readonly<Record<string, unknown>>[]): Applied[] {
   return messages.map((message): Applied => {
     if ("screen" in message) return { kind: "screen", document: message.screen as never };
+    if ("replace" in message) {
+      const { block_id, block } = message.replace as { block_id: string; block: unknown };
+      return { kind: "replace", blockId: block_id, block };
+    }
     if ("navigate" in message) return { kind: "navigate", screenId: (message.navigate as { screen_id: string }).screen_id };
     const error = message.error as { code: string; message: string };
     return { kind: "error", code: error.code, message: error.message };
@@ -37,10 +41,10 @@ describe("response-cases.json conformance (@fractalio/spec 1.0)", () => {
   const valid = cases.filter((c) => c.expect === "valid");
   const invalid = cases.filter((c) => c.expect === "invalid");
 
-  it("has the 15 cases, 4 of them valid, this suite was written against", () => {
-    expect(cases).toHaveLength(15);
-    expect(valid).toHaveLength(4);
-    expect(invalid).toHaveLength(11);
+  it("has the 24 cases, 7 of them valid, this suite was written against", () => {
+    expect(cases).toHaveLength(24);
+    expect(valid).toHaveLength(7);
+    expect(invalid).toHaveLength(17);
   });
 
   it.each(valid.map((c) => [c.id, c.response] as const))("applies %s, its messages in order", async (_id, response) => {

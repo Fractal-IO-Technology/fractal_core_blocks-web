@@ -81,4 +81,30 @@ describe("parseResponse", () => {
       expect(parseResponse(JSON.stringify({ fractal: "1.0", messages: [{ screen: { fractal: "1.0", data: text({}) }, navigate: { screen_id: "x" } }] })).ok).toBe(false);
     });
   });
+
+  describe("a replace message", () => {
+    const replace = (block: unknown, blockId = "greeting") => JSON.stringify({ fractal: "1.0", messages: [{ replace: { block_id: blockId, block } }] });
+    const text = (data: Record<string, unknown>) => ({ type: "text", data: { id: "greeting", text: "Hi", ...data } });
+
+    it("is accepted with its block as it came", () => {
+      expect(parseResponse(replace(text({})))).toEqual({ ok: true, messages: [{ replace: { block_id: "greeting", block: text({}) } }] });
+    });
+
+    it("is accepted with a nested block of an unknown type, or a key this renderer does not know", () => {
+      expect(parseResponse(replace({ type: "column", data: { id: "greeting", children: [{ type: "carousel_3d", data: {} }] } })).ok).toBe(true);
+      expect(parseResponse(replace(text({ future_key: true }))).ok).toBe(true);
+    });
+
+    it("is refused when its block is not a contract block, or has a key of the wrong type, saying where", () => {
+      const unknown = parseResponse(replace({ type: "carousel_3d", data: {} }));
+
+      expect(unknown.ok).toBe(false);
+      if (!unknown.ok) expect(unknown.reason).toContain("messages.0.replace.block");
+      expect(parseResponse(replace(text({ alignment: "leading" }))).ok).toBe(false);
+    });
+
+    it("is refused when its envelope is invalid", () => {
+      expect(parseResponse(replace(text({}), "")).ok).toBe(false);
+    });
+  });
 });

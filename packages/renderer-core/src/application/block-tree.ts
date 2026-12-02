@@ -98,3 +98,25 @@ export function withBlockData(root: unknown, path: BlockPath, patch: LooseData):
   const value = segment.index === undefined || !Array.isArray(slot) ? patched : slot.map((item: unknown, index) => (index === segment.index ? patched : item));
   return { ...obj(root), data: { ...data, [segment.key]: value } };
 }
+
+/** Whether `path` is `ancestor` or leads below it. */
+export function isWithin(path: BlockPath, ancestor: BlockPath): boolean {
+  return ancestor.length <= path.length && ancestor.every((segment, index) => segment.key === path[index]?.key && segment.index === path[index]?.index);
+}
+
+/**
+ * `root` with the block at `path` replaced by `block`, whole (`block` itself for `[]`). Pure: the
+ * blocks along the path are copied and every other block is shared. `root` itself when the path
+ * leads to no block.
+ */
+export function withBlock(root: unknown, path: BlockPath, block: unknown): unknown {
+  const [segment, ...rest] = path;
+  if (segment === undefined) return blockTypeOf(root) === undefined ? root : block;
+  const child = slotBlock(root, segment);
+  if (child === undefined) return root;
+  const data = blockDataOf(root) ?? {};
+  const slot = data[segment.key];
+  const replaced = withBlock(child, rest, block);
+  const value = segment.index === undefined || !Array.isArray(slot) ? replaced : slot.map((item: unknown, index) => (index === segment.index ? replaced : item));
+  return { ...obj(root), data: { ...data, [segment.key]: value } };
+}

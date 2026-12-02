@@ -2,7 +2,7 @@ import type { ActionMessage } from "@fractalio/spec";
 import type { FiredEvent } from "../domain/events.ts";
 import type { ActionFailure } from "./action-failure.ts";
 import { buildActionMessage } from "./action-message.ts";
-import type { InputValues } from "./input-values.ts";
+import type { InputSnapshot, InputValues } from "./input-values.ts";
 import type { ActionReply, ActionSender, Clock } from "./ports.ts";
 import { parseResponse } from "./response.ts";
 import type { ResponseCommand, ResponseCommandRegistry, ResponseTarget } from "./response-commands.ts";
@@ -26,7 +26,7 @@ export interface ActionSessionOptions {
   readonly target: ResponseTarget;
   /** Told about every action that got no response to apply. Nothing of it was applied. */
   readonly onFailure: (failure: ActionFailure) => void;
-  /** The handlers of the response message kinds; the contract's three by default. */
+  /** The handlers of the response message kinds; the contract's four by default. */
   readonly commands?: ResponseCommandRegistry;
 }
 
@@ -57,11 +57,16 @@ export class ActionSession {
     this.commands = options.commands ?? defaultResponseCommands;
   }
 
-  /** Queues the action of `fired`, with the input values, `screen_id` and time of now. Ignored once disposed. */
-  fire(fired: FiredEvent): void {
+  /**
+   * Queues the action of `fired`, with the `screen_id` and time of now and the input values read
+   * now, or `read.values` when given: the values read when the event fired, for an action posted
+   * after listeners changed the screen (README, "`request`"). Ignored once disposed.
+   */
+  fire(fired: FiredEvent, read?: { readonly values: InputSnapshot | undefined }): void {
     if (this.disposed) return;
     const { values, screenId, clock } = this.options;
-    this.pending.push(buildActionMessage({ fired, screenId: screenId(), values: values.snapshot(), firedAt: clock.now() }));
+    const snapshot = read === undefined ? values.snapshot() : read.values;
+    this.pending.push(buildActionMessage({ fired, screenId: screenId(), values: snapshot, firedAt: clock.now() }));
     if (!this.running) {
       this.running = true;
       void this.drain();

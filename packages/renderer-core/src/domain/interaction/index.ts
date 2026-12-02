@@ -16,5 +16,5 @@ export { dropdownMenuSelect, dropdownMenuValue } from "./dropdown-menu.ts";
 export type { MenuSelection } from "./dropdown-menu.ts";
 export { dropdownMenuTyping, dropdownMenuView } from "./dropdown-menu-view.ts";
 export type { DropdownMenuView, DropdownMenuViewEntry } from "./dropdown-menu-view.ts";
-export { blockInteraction, changes, inputValueOf, isInputBlock, respondsTo } from "./input-blocks.ts";
+export { blockInteraction, changes, holdsValue, inputValueKey, inputValueOf, isInputBlock, respondsTo } from "./input-blocks.ts";
 export type { BlockInteraction, InputValue, InteractionOutcome } from "./input-blocks.ts";
