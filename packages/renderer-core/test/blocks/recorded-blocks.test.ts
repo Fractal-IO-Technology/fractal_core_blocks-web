@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { defaultRegistry, renderBlock } from "../../src/index.ts";
 import type { RenderContext } from "../../src/index.ts";
+import card from "./recorded/card.json" with { type: "json" };
 import column from "./recorded/column.json" with { type: "json" };
+import container from "./recorded/container.json" with { type: "json" };
 import expanded from "./recorded/expanded.json" with { type: "json" };
 import flexible from "./recorded/flexible.json" with { type: "json" };
 import padding from "./recorded/padding.json" with { type: "json" };
@@ -27,7 +29,7 @@ interface Recorded {
   readonly cases: readonly { readonly block: unknown; readonly context: unknown; readonly out: unknown }[];
 }
 
-const RECORDED: Readonly<Record<string, Recorded>> = { divider, spacer, text, icon, image, icon_button, check_box, text_button, bell_toggle, column, row, padding, expanded, flexible };
+const RECORDED: Readonly<Record<string, Recorded>> = { divider, spacer, text, icon, image, icon_button, check_box, text_button, bell_toggle, column, row, padding, expanded, flexible, container, card };
 
 describe.each(Object.entries(RECORDED))("%s rendered as the composer renders it", (type, recorded) => {
   it("is a corpus of that block type", () => {
