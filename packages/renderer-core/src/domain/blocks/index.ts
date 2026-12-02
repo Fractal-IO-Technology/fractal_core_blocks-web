@@ -1,5 +1,7 @@
 import { bellToggleRenderer } from "./bell-toggle.ts";
+import { cardRenderer } from "./card.ts";
 import { checkBoxRenderer } from "./check-box.ts";
+import { containerRenderer } from "./container.ts";
 import { dividerRenderer } from "./divider.ts";
 import { expandedRenderer, flexibleRenderer } from "./flex.ts";
 import { iconButtonRenderer } from "./icon-button.ts";
@@ -28,4 +30,6 @@ export const BUILT_IN_RENDERERS: readonly BlockRenderer[] = [
   paddingRenderer,
   expandedRenderer,
   flexibleRenderer,
+  containerRenderer,
+  cardRenderer,
 ];

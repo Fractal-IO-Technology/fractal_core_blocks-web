@@ -1,0 +1,155 @@
+import type { BlockRenderer } from "../block-renderer.ts";
+import { cornerRadiiCss } from "../layout/corners.ts";
+import { CLIPS, elevationShadowCss } from "../layout/elevation.ts";
+import { sizeOf } from "../layout/fill.ts";
+import { OUTLINE_VARIANT, cardMargin } from "../layout/metrics.ts";
+import { discLayer } from "../layout/paint.ts";
+import { keepExact, withinParent } from "../layout/parent.ts";
+import { box, slot } from "../layout/parts.ts";
+import { tightened } from "../layout/placement.ts";
+import { sizing, within } from "../layout/sizing.ts";
+import type { Axis, RenderContext, Style } from "../render-tree.ts";
+import { alignmentOf, borderCss, boxPaintCss, flexAlign, isAlignment, joinShadows, paddingCss, shadowCss } from "../style.ts";
+import { num, str } from "../values.ts";
+
+/**
+ * Contract 2.0 `card`, following Flutter `Card` / `Card.filled` / `Card.outlined` with the Material
+ * 3 defaults (`_CardDefaultsM3`). Two boxes: the outer one is the block's frame and carries the
+ * `margin` (default all 4) as padding; the inner one is the card (its `size`, margin excluded),
+ * with no padding (the border does not inset the child). The constraints pass through: the card
+ * hugs a child within loose constraints, and a `size` or tight constraints from the parent force
+ * the child (`tightW` / `tightH`); the child sits at the top start (logical, mirrored in RTL) unless
+ * `alignment_geometry` places it as in a `container`. Without a child the card is its margin.
+ *
+ * Paint, bottom to top: the elevation shadow (CSS Material 3 level, `shadow_color`; `shadow`
+ * replaces it) outside the shape and never clipped, the fill (`gradient`, else `background_color`,
+ * else the `variant` token), the `surface_tint_color` overlay at the elevation's opacity, the child,
+ * the border inside the edge (`outlined` defaults to `#CAC4D0`, 1). With `border_on_foreground`
+ * false the border is an inset shadow on the card box, under the child. `clip_behavior` `none`
+ * (default) lets the child overflow; any other value clips it to the shape (`circle`: an ellipse on
+ * a non-square box, as `container`). `circle` paints a disc with the shorter side as diameter,
+ * `capsule` rounds by half the shorter side, `rect` by `corner_radius` (default 12) and `corner_radii`.
+ * `semantic_container` has no effect on web (no semantics tree); `padding`, `foreground_color`,
+ * `fixed_size`, `background_image` and `background_overlays` are deprecated and ignored.
+ */
+export const cardRenderer: BlockRenderer = {
+  type: "card",
+  render(data, context, fill) {
+    const size = sizeOf(data);
+    const margin = cardMargin(data);
+    const variant = str(data.variant) ?? "elevated";
+    const elevation = Math.max(0, num(data.elevation) ?? (variant === "elevated" ? 1 : 0));
+    const shape = str(data.shape);
+    const circle = shape === "circle";
+    const clip = typeof data.clip_behavior === "string" && CLIPS.includes(data.clip_behavior);
+    const radii = cornerRadiiCss(data, shape, 12);
+    const shadow = data.shadow !== undefined ? shadowCss(data.shadow) : elevationShadowCss(elevation, data.shadow_color);
+    const tint = data.surface_tint_color === undefined ? 0 : tintOpacity(elevation);
+    const paint = boxPaintCss({
+      color: data.background_color ?? { color: CARD_FILLS[variant] ?? ELEVATED_FILL },
+      gradient: data.gradient,
+      overlays: tint > 0 ? [{ color: data.surface_tint_color, opacity: tint }] : [],
+    });
+    const border = borderCss(data.border ?? (variant === "outlined" ? OUTLINE_VARIANT : undefined));
+    const foreground = border !== undefined && data.border_on_foreground !== false;
+    const aligned = isAlignment(data.alignment_geometry);
+    const alignment = alignmentOf(data.alignment_geometry);
+
+    // A circle paints a disc layer; its shadow stays on the box when the box clips, or the clip would cut it.
+    const discShadow = circle && !clip ? shadow : undefined;
+    const back = circle ? discLayer({ ...paint, ...joinShadows(discShadow, foreground ? undefined : border) }, true) : undefined;
+    const front = !foreground
+      ? undefined
+      : circle
+        ? discLayer({ boxShadow: border }, false)
+        : box({ position: "absolute", inset: 0, pointerEvents: "none", ...radii, boxShadow: border });
+
+    const inner = within(context, "v");
+    // iOS limits only the card's frame (below) to the parent; the card box keeps its exact `size` and
+    // gives it to the child, overflowing a smaller frame.
+    const placed = keepExact(withinParent(sizing(fill, inner, { width: size.width, height: size.height }), inner), size);
+    const clampH = size.height !== undefined && context.hugH !== true;
+    // Without an exact height on a bounded one, iOS proposes what the frame leaves inside the margin: the
+    // card box and its child shrink to it.
+    const shrinkH = size.height === undefined && context.hugH !== true;
+    const shrunk: Style = shrinkH ? { ...placed, minHeight: 0 } : placed;
+    // Tight constraints reach the card box through the margin (Flutter `Padding` deflates them).
+    const card =
+      context.tightW === true || context.tightH === true ? tightened(box(shrunk), { axis: "v", tightW: context.tightW, tightH: context.tightH }).style : shrunk;
+    const tightW = !aligned && (size.width !== undefined || context.tightW === true);
+    const tightH = !aligned && (size.height !== undefined || context.tightH === true);
+    const childContext: RenderContext = {
+      ...boundedBy(context, "v", size),
+      ...(tightW ? { tightW: true } : {}),
+      ...(tightH ? { tightH: true } : {}),
+      ...(shrinkH && !tightH ? { capH: "100%" } : {}),
+    };
+
+    const decoration = box(
+      {
+        ...card,
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: aligned ? flexAlign(alignment.v) : "flex-start",
+        alignItems: aligned ? flexAlign(alignment.h) : "flex-start",
+        ...radii,
+        ...(circle ? joinShadows(clip ? shadow : undefined) : { ...paint, ...joinShadows(shadow, foreground ? undefined : border) }),
+        ...(clip ? { overflow: "hidden" } : {}),
+        ...(back !== undefined || front !== undefined ? { position: "relative" } : {}),
+        // A stacking context: the disc layer paints under the child (z-index -1) but above whatever is behind the box.
+        ...(back === undefined ? {} : { zIndex: 0 }),
+      },
+      [...(back === undefined ? [] : [back]), ...(data.child === undefined ? [] : [slot("child", childContext)]), ...(front === undefined ? [] : [front])],
+    );
+    return box(
+      {
+        ...withinParent(sizing(fill, context), context),
+        ...(clampH ? { maxHeight: "100%", minHeight: 0 } : {}),
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-start",
+        ...paddingCss(margin),
+      },
+      [decoration],
+    );
+  },
+};
+
+/** The fill of an `elevated` card, and of an unknown `variant`. */
+const ELEVATED_FILL = "#F7F2FA";
+
+/** Material 3 baseline light color tokens of a card's `variant` (Flutter `_CardDefaultsM3`). */
+const CARD_FILLS: Partial<Record<string, string>> = { elevated: ELEVATED_FILL, filled: "#E6E0E9", outlined: "#FEF7FF" };
+
+/** Flutter `ElevationOverlay` surface tint opacity per elevation (M3), interpolated; 14 % from 12 up. */
+const TINT_OPACITIES = [
+  [0, 0],
+  [1, 0.05],
+  [3, 0.08],
+  [6, 0.11],
+  [8, 0.12],
+  [12, 0.14],
+] as const;
+
+/** The surface tint's opacity at `elevation`, interpolated between the M3 levels around it. */
+function tintOpacity(elevation: number): number {
+  for (let index = 1; index < TINT_OPACITIES.length; index += 1) {
+    const [e1, o1] = TINT_OPACITIES[index] ?? TINT_OPACITIES[0];
+    if (elevation <= e1) {
+      const [e0, o0] = TINT_OPACITIES[index - 1] ?? TINT_OPACITIES[0];
+      return o0 + ((Math.max(e0, elevation) - e0) / (e1 - e0)) * (o1 - o0);
+    }
+  }
+  return TINT_OPACITIES[5][1];
+}
+
+/** The unbounded axes of `context` a child on `axis` keeps where `size` gives the box no exact length. */
+function boundedBy(context: RenderContext, axis: Axis, size: { readonly width?: number; readonly height?: number }): RenderContext {
+  return {
+    axis,
+    ...(context.hugW === true && size.width === undefined ? { hugW: true } : {}),
+    ...(context.hugH === true && size.height === undefined ? { hugH: true } : {}),
+  };
+}
