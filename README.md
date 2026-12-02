@@ -57,6 +57,34 @@ The package has no CSS framework: press and hover states are `data-fio-*` attrib
 
 Typing into a `pin_input`, a `search` bar or a `dropdown_menu` field, and opening a dropdown menu, are not drawn yet: those fields render their static state.
 
+## Posting actions
+
+When a block fires an event it declares in `events[]`, the renderer posts an action message to your backend and applies the answer (the "Actions" section of the `@fractalio/spec` README). The core does this without React:
+
+```ts
+import { ActionSession, FetchActionSender, InputValues, gestureEvents, systemClock } from "@fractalio/renderer-core";
+
+const values = new InputValues();
+const session = new ActionSession({
+  url: "https://api.example.com/fractal/actions", // app configuration, never read from a screen
+  headers: () => ({ Authorization: `Bearer ${token()}` }), // called for every request
+  sender: new FetchActionSender(), // POST, no redirects followed, 30 s timeout
+  clock: systemClock,
+  values, // every input block with an id registers a reader of its current value
+  screenId: () => shown.screen_id,
+  target: { showScreen: (document) => show(document), navigate: (screenId) => open(screenId), error: (code, message) => alert(message) },
+  onFailure: (failure) => console.warn(failure.kind),
+});
+
+values.register("guests", () => guestsField.value);
+for (const event of gestureEvents(button.data, "on_tap")) session.fire({ event, sourceBlockId: "confirm" });
+```
+
+- **One at a time, in order.** `fire` reads the values, the screen id and the time when the event fires, then queues the message. Each answer is applied before the next message is sent. `dispose()` drops what is still queued.
+- **The answer is applied whole or not at all.** It must be a `200` with a valid response. A `screen` message replaces the whole screen, `navigate` and `error` go to your `target`. Anything else is a failure: `no_response`, `unexpected_status` or `invalid_response`, and nothing is applied.
+- **Interaction helpers** turn a gesture or an edit into the events a block declares and its new value: `gestureEvents`, `checkBoxToggle`, `bellToggleTap`, `textFieldEdit`, `textFieldSubmit`, `pinInputEdit`, `searchTap`, `searchEdit`, `searchSubmit`, `dropdownMenuSelect`. Only the first declared event of each type is posted, as on iOS and Android, and `event_data` travels unchanged as the action's `context`.
+- **Your own transport and handlers.** Any `ActionSender` can replace `FetchActionSender`. `commands: ResponseCommandRegistry.of(...)` changes how a message kind is applied; a new kind needs the contract first, since every response is checked against the spec's schema.
+
 ## Architecture
 
 The dependency rule points inward, and `eslint.config.js` enforces it:
