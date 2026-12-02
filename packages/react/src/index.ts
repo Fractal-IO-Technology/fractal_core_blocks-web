@@ -6,3 +6,12 @@
  */
 export type { IconProps, IconProvider } from "./icon-provider.ts";
 export { LucideIcons } from "./icons/lucide.tsx";
+export { FractalScreen } from "./screen/fractal-screen.tsx";
+export type { FractalScreenProps } from "./screen/fractal-screen.tsx";
+export { BoxAtom, IconAtom, ImageAtom, PinField, TextAtom } from "./screen/atoms.tsx";
+export { defaultBlockFrame } from "./screen/block-frame.tsx";
+export type { BlockFrameInfo, BlockFrameProps, RenderBlockFrame } from "./screen/block-frame.tsx";
+export { formatBlockPath } from "./screen/block-path.ts";
+export type { BlockPath, BlockPathSegment } from "./screen/block-path.ts";
+export type { StateAttributes } from "./screen/state-attributes.ts";
+export { FRACTAL_STYLES } from "./screen/styles.ts";
