@@ -107,6 +107,14 @@ renderer-core:  adapters  ->  application  ->  domain
 
 `packages/react/test/screen/markup/` holds the composer `Wireframe`'s static markup of the same screens, in both appearances. `markup-gate.test.tsx` checks that `FractalScreen` draws the same markup after a documented normalization (editor-only attributes dropped, Tailwind state classes mapped to `data-fio-*` attributes, attributes sorted), and fails on any other difference.
 
+## Layout gate
+
+`layout-gate/` checks where the blocks land. `npm run layout` draws every screen and layout probe of the installed `@fractalio/spec` conformance suite with the built `FractalScreen` (static markup in the screen's device canvas, with `FRACTAL_STYLES` and no other stylesheet), lays them out in Chromium through Playwright at 390 x 844, measures each block's border box and compares it with the iOS goldens (`compareLayout` from `@fractalio/spec/layout`, within the suite's `tolerance.json`).
+
+The gate is "not worse than the baseline": `layout-gate/baseline/<platform>.json` holds, for each screen, how many blocks may differ from the goldens. A run fails when a screen differs in more blocks, or has no baseline (a new screen of the suite). A screen that improves passes and is listed; run `npm run layout -- --update-baseline` and commit the file to keep the gain. Baselines are per platform because text is laid out with the machine's fonts: `-apple-system` is SF on macOS, as on iOS, while a Linux runner falls back to another font. CI runs the `linux` baseline in the `layout` job and uploads the measured layout, in the goldens' format, for the spec's cross-platform report, plus the baseline that run would write.
+
+Run it after `npm run build`. `CHROME_PATH` points it at a local Chrome instead of Playwright's Chromium (`npx playwright install chromium`); `FIO_LAYOUT_OUT` names a directory for the measured layout.
+
 ## Develop
 
 Node 24 and npm.
@@ -116,7 +124,7 @@ npm install
 npm run check
 ```
 
-`check` builds both packages, typechecks, lints and runs the Vitest projects (`renderer-core`, `react`, `repository`). Run the tests alone with `npm test`.
+`check` builds both packages, typechecks, lints and runs the Vitest projects (`renderer-core`, `react`, `repository`, `layout-gate`). Run the tests alone with `npm test`.
 
 ## Release
 
