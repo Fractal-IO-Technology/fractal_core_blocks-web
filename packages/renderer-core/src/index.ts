@@ -22,7 +22,7 @@ export type { Axis, BoxPart, Fill, IconPart, ImagePart, ListStyle, RenderContext
 
 /**
  * The renderers of the built-in block types. Block types move here from the Fractal composer one
- * by one, so this holds only the ones that have moved so far: `divider`, `spacer`, `text`, `icon`
- * and `image`.
+ * by one, so this holds only the ones that have moved so far: `divider`, `spacer`, `text`, `icon`,
+ * `image`, `icon_button` and `check_box`.
  */
 export const defaultRegistry: BlockRegistry = BlockRegistry.of(...BUILT_IN_RENDERERS);
