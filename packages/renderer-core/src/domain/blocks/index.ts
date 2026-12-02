@@ -20,6 +20,9 @@ import { singleChildScrollRenderer } from "./scroll.ts";
 import { searchRenderer } from "./search.ts";
 import { textFieldRenderer } from "./text-field.ts";
 import { dropdownMenuRenderer } from "./dropdown-menu.ts";
+import { pinInputRenderer } from "./pin-input.ts";
+import { alertBannerRenderer } from "./alert-banner.ts";
+import { progressTrackRenderer } from "./progress-track.ts";
 import type { BlockRenderer } from "../block-renderer.ts";
 
 /** The built-in block strategies, in the order they moved from the Fractal composer. */
@@ -48,4 +51,7 @@ export const BUILT_IN_RENDERERS: readonly BlockRenderer[] = [
   searchRenderer,
   textFieldRenderer,
   dropdownMenuRenderer,
+  pinInputRenderer,
+  alertBannerRenderer,
+  progressTrackRenderer,
 ];
