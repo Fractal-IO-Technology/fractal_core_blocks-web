@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { defaultRegistry, renderBlock } from "../../src/index.ts";
 import type { RenderContext } from "../../src/index.ts";
 import divider from "./recorded/divider.json" with { type: "json" };
+import icon from "./recorded/icon.json" with { type: "json" };
+import image from "./recorded/image.json" with { type: "json" };
 import spacer from "./recorded/spacer.json" with { type: "json" };
 import text from "./recorded/text.json" with { type: "json" };
 
@@ -9,14 +11,14 @@ import text from "./recorded/text.json" with { type: "json" };
  * The block strategies against the Fractal composer's own `renderBlock`: each `recorded/<type>.json`
  * holds a corpus of blocks of one type, each laid out in several contexts and rendered by the
  * composer at be52e31 (`@fractalio/spec` 2.3.2). It reaches what the conformance screens do not,
- * such as text truncation and spacers in every flex plan.
+ * such as image tints, fits and mirroring, icon shadows and text truncation.
  */
 interface Recorded {
   readonly about: string;
   readonly cases: readonly { readonly block: unknown; readonly context: unknown; readonly out: unknown }[];
 }
 
-const RECORDED: Readonly<Record<string, Recorded>> = { divider, spacer, text };
+const RECORDED: Readonly<Record<string, Recorded>> = { divider, spacer, text, icon, image };
 
 describe.each(Object.entries(RECORDED))("%s rendered as the composer renders it", (type, recorded) => {
   it("is a corpus of that block type", () => {

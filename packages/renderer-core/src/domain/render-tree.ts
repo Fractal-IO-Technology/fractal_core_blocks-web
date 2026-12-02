@@ -112,6 +112,10 @@ export interface BoxPart {
   readonly kind: "box";
   readonly style: Style;
   readonly children: readonly RenderPart[];
+  /** A shadow layer under an `icon` glyph (Flutter `Icon.shadows`): paint only, so a blueprint drops it. */
+  readonly glyphShadow?: true;
+  /** An `image` color layer (Flutter `Image.color` + `colorBlendMode`): paint only, so a blueprint drops it. */
+  readonly imageTint?: true;
 }
 
 /** A line of text made of runs. */
