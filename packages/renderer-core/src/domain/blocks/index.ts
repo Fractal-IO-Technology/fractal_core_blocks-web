@@ -17,6 +17,9 @@ import { listRowRenderer } from "./list-row.ts";
 import { listSectionRenderer } from "./list-section.ts";
 import { listRenderer } from "./list.ts";
 import { singleChildScrollRenderer } from "./scroll.ts";
+import { searchRenderer } from "./search.ts";
+import { textFieldRenderer } from "./text-field.ts";
+import { dropdownMenuRenderer } from "./dropdown-menu.ts";
 import type { BlockRenderer } from "../block-renderer.ts";
 
 /** The built-in block strategies, in the order they moved from the Fractal composer. */
@@ -42,4 +45,7 @@ export const BUILT_IN_RENDERERS: readonly BlockRenderer[] = [
   listRenderer,
   listSectionRenderer,
   listRowRenderer,
+  searchRenderer,
+  textFieldRenderer,
+  dropdownMenuRenderer,
 ];

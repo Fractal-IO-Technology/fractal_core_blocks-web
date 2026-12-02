@@ -1,6 +1,6 @@
 import type { BlockRenderer } from "../block-renderer.ts";
 import { cornerRadiiCss } from "../layout/corners.ts";
-import { CLIPS, elevationShadowCss } from "../layout/elevation.ts";
+import { CLIPS, elevationShadowCss, tintOpacity } from "../layout/elevation.ts";
 import { sizeOf } from "../layout/fill.ts";
 import { OUTLINE_VARIANT, cardMargin } from "../layout/metrics.ts";
 import { discLayer } from "../layout/paint.ts";
@@ -122,28 +122,6 @@ const ELEVATED_FILL = "#F7F2FA";
 
 /** Material 3 baseline light color tokens of a card's `variant` (Flutter `_CardDefaultsM3`). */
 const CARD_FILLS: Partial<Record<string, string>> = { elevated: ELEVATED_FILL, filled: "#E6E0E9", outlined: "#FEF7FF" };
-
-/** Flutter `ElevationOverlay` surface tint opacity per elevation (M3), interpolated; 14 % from 12 up. */
-const TINT_OPACITIES = [
-  [0, 0],
-  [1, 0.05],
-  [3, 0.08],
-  [6, 0.11],
-  [8, 0.12],
-  [12, 0.14],
-] as const;
-
-/** The surface tint's opacity at `elevation`, interpolated between the M3 levels around it. */
-function tintOpacity(elevation: number): number {
-  for (let index = 1; index < TINT_OPACITIES.length; index += 1) {
-    const [e1, o1] = TINT_OPACITIES[index] ?? TINT_OPACITIES[0];
-    if (elevation <= e1) {
-      const [e0, o0] = TINT_OPACITIES[index - 1] ?? TINT_OPACITIES[0];
-      return o0 + ((Math.max(e0, elevation) - e0) / (e1 - e0)) * (o1 - o0);
-    }
-  }
-  return TINT_OPACITIES[5][1];
-}
 
 /** The unbounded axes of `context` a child on `axis` keeps where `size` gives the box no exact length. */
 function boundedBy(context: RenderContext, axis: Axis, size: { readonly width?: number; readonly height?: number }): RenderContext {
