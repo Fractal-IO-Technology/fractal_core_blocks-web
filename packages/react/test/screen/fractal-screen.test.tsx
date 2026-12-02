@@ -121,6 +121,11 @@ describe("FractalScreen", () => {
     expect(screen.getByRole("searchbox")).toBe(frame);
   });
 
+  it("draws an editable search bar's static line, with no field to type in", () => {
+    render(<FractalScreen block={search} />);
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
   it("draws a pin_input's hidden field, read-only, and none in the blueprint", () => {
     const pin = { type: "pin_input", data: { length: 4, value: "12", config: { keyboard_type: "number_pad" } } };
     render(<FractalScreen block={pin} />);

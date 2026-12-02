@@ -1,10 +1,25 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, FormEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import type { BoxPart, PreviewAppearance, RenderPart } from "@fractalio/renderer-core";
 import type { BlockPath } from "./block-path.ts";
 import type { StateAttributes } from "./state-attributes.ts";
 
+/**
+ * The event handlers of an interactive frame (`FractalActionScreen`): its gestures, and a
+ * `dropdown_menu`'s typing. `FractalScreen` draws none.
+ */
+export interface FrameHandlers {
+  readonly onClick?: (event: MouseEvent<HTMLElement>) => void;
+  readonly onDoubleClick?: (event: MouseEvent<HTMLElement>) => void;
+  readonly onPointerDown?: (event: PointerEvent<HTMLElement>) => void;
+  readonly onPointerUp?: (event: PointerEvent<HTMLElement>) => void;
+  readonly onPointerLeave?: (event: PointerEvent<HTMLElement>) => void;
+  readonly onPointerCancel?: (event: PointerEvent<HTMLElement>) => void;
+  readonly onChange?: (event: FormEvent<HTMLElement>) => void;
+}
+
 /** The props of a block's outer element (its frame), as `FractalScreen` draws it. */
-export type BlockFrameProps = StateAttributes & {
+export type BlockFrameProps = StateAttributes &
+  FrameHandlers & {
   readonly style: CSSProperties;
   /** The part's tooltip; in the blueprint, the block's type and id (`text · title`). */
   readonly title: string | undefined;
@@ -14,10 +29,10 @@ export type BlockFrameProps = StateAttributes & {
   readonly "aria-checked": "true" | "false" | "mixed" | undefined;
   readonly "aria-label": string | undefined;
   readonly "aria-readonly": true | undefined;
-  /** A `dropdown_menu` frame (rendered appearance): a button that opens a list box, drawn closed. */
+  /** A `dropdown_menu` frame (rendered appearance): a button that opens a list box, closed unless `FractalActionScreen` opened it. */
   readonly "aria-haspopup"?: "listbox";
-  readonly "aria-expanded"?: false;
-};
+  readonly "aria-expanded"?: boolean;
+  };
 
 /** What a frame decorator learns about the block whose frame it draws. */
 export interface BlockFrameInfo {
