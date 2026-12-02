@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import type { BoxPart, ImagePart, TextPart } from "@fractalio/renderer-core";
 import { BoxAtom, IconAtom, ImageAtom, PinField, TextAtom } from "../../src/screen/atoms.tsx";
 import type { IconProps } from "../../src/icon-provider.ts";
@@ -135,5 +135,16 @@ describe("PinField", () => {
     expect(field.getAttribute("autocomplete")).toBe("one-time-code");
     expect(field.style.position).toBe("absolute");
     expect(field.style.opacity).toBe("0");
+  });
+
+  it("takes typing only when an onEdit takes it, showing the value it is given", () => {
+    const onEdit = vi.fn();
+    render(<PinField field={{ inputMode: "numeric", maxLength: 4, value: "1", enabled: true }} onEdit={onEdit} />);
+    const field = screen.getByRole("textbox", { name: "PIN code" }) as HTMLInputElement;
+
+    expect(field.readOnly).toBe(false);
+    fireEvent.change(field, { target: { value: "12" } });
+    expect(onEdit).toHaveBeenCalledWith("12");
+    expect(field.value).toBe("1");
   });
 });

@@ -1,6 +1,7 @@
-import type { CSSProperties, ReactElement, ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import type { BoxPart, IconPart, ImagePart, TextPart } from "@fractalio/renderer-core";
 import type { IconProvider } from "../icon-provider.ts";
+import { EDITABLE_LINE_RESET, OVERLAY_FIELD_STYLE } from "./input-atoms.tsx";
 import { partStateAttributes } from "./state-attributes.ts";
 
 /**
@@ -31,22 +32,11 @@ export function BoxAtom({ part, children }: { readonly part: BoxPart; readonly c
   );
 }
 
-/** An editable text line: no input chrome, so the part's own style draws it as the static line. */
-const EDITABLE_LINE_RESET: CSSProperties = {
-  margin: 0,
-  padding: 0,
-  border: 0,
-  outline: "none",
-  background: "transparent",
-  font: "inherit",
-  color: "inherit",
-};
-
 /**
  * A text part: a `span` of its runs (one plain run as the span's text, else a `span` per run). An
  * editable line (a `dropdown_menu` with `request_focus_on_tap`) is an uncontrolled, chrome-less
  * input starting with its value, marked `data-fio-menu-query` for the menu that reads its typing.
- * A `search` field's typing is not drawn: the bar shows its static line.
+ * A `search` bar draws its static line here; an interactive screen draws its `SearchField` instead.
  */
 export function TextAtom({ part }: { readonly part: TextPart }): ReactElement {
   if (part.input !== undefined) {
@@ -104,28 +94,12 @@ export function IconAtom({ part, icons: Icon }: { readonly part: IconPart; reado
   return <Icon name={name} size={size} color={color} weight={weight} rotation={rotation} {...(label === undefined ? {} : { label })} />;
 }
 
-/** A `pin_input`'s hidden field: over the whole frame (`position: relative`), out of the flow, invisible. */
-const PIN_FIELD_STYLE: CSSProperties = {
-  position: "absolute",
-  inset: 0,
-  width: "100%",
-  height: "100%",
-  margin: 0,
-  padding: 0,
-  border: 0,
-  opacity: 0,
-  color: "transparent",
-  background: "transparent",
-  caretColor: "transparent",
-  // 16 keeps mobile browsers from zooming into the field on focus.
-  fontSize: 16,
-};
-
 /**
- * A `pin_input` frame's hidden field (S25): one transparent input over the cells, with the keyboard
- * (`inputmode`) and the prefilled value. Read-only: typing into it is not drawn yet.
+ * A `pin_input` frame's hidden field (S25): one transparent input over the cells (the frame is
+ * `position: relative`), with the keyboard (`inputmode`) and the value. Read-only unless `onEdit`
+ * takes the typing (`FractalActionScreen`); the block's new value comes back as `field.value`.
  */
-export function PinField({ field }: { readonly field: NonNullable<BoxPart["pinField"]> }): ReactElement {
+export function PinField({ field, onEdit }: { readonly field: NonNullable<BoxPart["pinField"]>; readonly onEdit?: (text: string) => void }): ReactElement {
   return (
     <input
       type="text"
@@ -133,9 +107,10 @@ export function PinField({ field }: { readonly field: NonNullable<BoxPart["pinFi
       autoComplete="one-time-code"
       inputMode={field.inputMode}
       value={field.value}
-      readOnly
+      readOnly={onEdit === undefined}
       disabled={!field.enabled}
-      style={PIN_FIELD_STYLE}
+      onChange={onEdit === undefined ? undefined : (event) => onEdit(event.currentTarget.value)}
+      style={OVERLAY_FIELD_STYLE}
     />
   );
 }

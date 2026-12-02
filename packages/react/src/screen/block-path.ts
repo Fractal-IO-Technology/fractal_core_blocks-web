@@ -1,17 +1,11 @@
-/** One step down a block tree: the data key that holds the block, and its position when that key holds a list. */
-export interface BlockPathSegment {
-  readonly key: string;
-  readonly index?: number;
-}
+import type { BlockPathSegment } from "@fractalio/renderer-core";
 
-/** Where a block sits below the screen's root block (the Fractal composer's `BlockPath`); `[]` is the root. */
-export type BlockPath = readonly BlockPathSegment[];
-
-/** The dotted form of a path (`children.0.child`, `root` for the root), usable as a React key. */
-export function formatBlockPath(path: BlockPath): string {
-  if (path.length === 0) return "root";
-  return path.map((segment) => (segment.index === undefined ? segment.key : `${segment.key}.${segment.index}`)).join(".");
-}
+/*
+ * The path types and their dotted form live in the core, which keys block state by them
+ * (`ActionScreenState`); they are re-exported here for the screen's frames.
+ */
+export { formatBlockPath } from "@fractalio/renderer-core";
+export type { BlockPath, BlockPathSegment } from "@fractalio/renderer-core";
 
 /**
  * The block a slot of `block` holds: `data[key]`, or `data[key][index]` for a list slot. `undefined`

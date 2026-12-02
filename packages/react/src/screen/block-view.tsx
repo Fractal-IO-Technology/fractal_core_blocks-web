@@ -6,6 +6,8 @@ import { BoxAtom, IconAtom, ImageAtom, PinField, TextAtom } from "./atoms.tsx";
 import type { BlockFrameInfo, BlockFrameProps, RenderBlockFrame } from "./block-frame.tsx";
 import { blockIdOf, blockTypeOf, formatBlockPath, slotBlock } from "./block-path.ts";
 import type { BlockPath } from "./block-path.ts";
+import { SearchField } from "./input-atoms.tsx";
+import type { ScreenInteraction } from "./screen-interaction.ts";
 import { frameStateAttributes } from "./state-attributes.ts";
 
 /** What every block of a screen is drawn with, fixed for the whole screen. */
@@ -14,6 +16,8 @@ export interface ScreenSettings {
   readonly appearance: PreviewAppearance;
   readonly icons: IconProvider;
   readonly renderBlockFrame: RenderBlockFrame;
+  /** Makes the blocks interactive (`FractalActionScreen`); absent, every block draws its static state. */
+  readonly interaction?: ScreenInteraction;
 }
 
 interface BlockViewProps {
@@ -41,10 +45,11 @@ export function BlockView({ block, path, context, settings }: BlockViewProps): R
 
   const body = renderParts(part.children);
   const field = blueprint ? undefined : part.pinField;
-  if (field !== undefined) body.push(<PinField key="pin-field" field={field} />);
+  const { interaction } = settings;
+  if (field !== undefined) body.push(<PinField key="pin-field" field={field} onEdit={interaction === undefined ? undefined : (text) => interaction.edit(path, text)} />);
 
   const info: BlockFrameInfo = { key, type, id, path, block, part, appearance: settings.appearance, props: frameProps(part, type, id, blueprint), renderParts };
-  return settings.renderBlockFrame(info, body);
+  return interaction === undefined ? settings.renderBlockFrame(info, body) : interaction.frame(info, body);
 }
 
 /** The frame element's props of a block drawn as `part`. */
@@ -91,8 +96,14 @@ function PartView({ part, block, path, settings }: PartViewProps): ReactNode {
           ))}
         </BoxAtom>
       );
-    case "text":
+    case "text": {
+      // An editable, enabled search bar takes typing only on an interactive screen.
+      const { interaction } = settings;
+      if (interaction !== undefined && part.searchInput !== undefined) {
+        return <SearchField field={part.searchInput} style={part.style} onEdit={(text) => interaction.edit(path, text)} onSubmit={() => interaction.submit(path)} />;
+      }
       return <TextAtom part={part} />;
+    }
     case "image":
       return <ImageAtom part={part} />;
     case "icon":

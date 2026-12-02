@@ -55,7 +55,41 @@ import { FRACTAL_STYLES, FractalScreen } from "@fractalio/react";
 
 The package has no CSS framework: press and hover states are `data-fio-*` attributes (`data-fio-press`, `data-fio-state-layer`, `data-fio-bar`, `data-fio-bar-layer`, `data-fio-blueprint`), and `FRACTAL_STYLES` is the stylesheet that shows them. Put the string in a `<style>` element or in your own CSS bundle. Without it the layout is the same, but overlays stay hidden and the blueprint has no outlines.
 
-Typing into a `pin_input`, a `search` bar or a `dropdown_menu` field, and opening a dropdown menu, are not drawn yet: those fields render their static state.
+`FractalScreen` draws every input in its static state: a `pin_input`'s field is read-only, a `search` bar shows its line, a `dropdown_menu` is drawn closed. To take typing, taps and menus, draw the screen with `FractalActionScreen`.
+
+## A screen that posts actions in React
+
+`FractalActionScreen` draws a screen document and speaks the protocol's actions for it, like Android's `FIOCoreActionScreen`. Its blocks take taps, double taps and long presses; a `check_box` and a `bell_toggle` toggle; a `text_field`, a `search` bar and a `pin_input` take typing (Enter submits); a `dropdown_menu` opens its menu, filters it while you type when `request_focus_on_tap` is on, and selects. Every event a block declares posts an action with the screen's input values, and the answer is applied.
+
+```tsx
+import { FRACTAL_STYLES, FractalActionScreen } from "@fractalio/react";
+
+<>
+  <style>{FRACTAL_STYLES}</style>
+  <FractalActionScreen
+    document={screen} // { fractal, screen_id?, data }
+    actions={{ url: "https://api.example.com/fractal/actions", headers: () => ({ Authorization: `Bearer ${token()}` }) }}
+    onNavigate={(screenId) => router.push(`/screens/${screenId}`)}
+    onError={(code, message) => toast(message)}
+    onFailure={(failure) => console.warn(failure.kind)}
+  />
+</>;
+```
+
+| Prop | Default | What it does |
+| --- | --- | --- |
+| `document` | required | The screen to show. Another document (not equal, as JSON, to the last one passed) is shown with no block state. |
+| `actions` | required | `{ url, headers?, sender?, clock? }`: where actions go, the headers asked for on every request, the `ActionSender` (default `FetchActionSender`) and the `Clock` (default `systemClock`). A new `url`, `sender` or `clock` starts a new queue. |
+| `onNavigate` | required | `(screenId) => void`: a `navigate` message; your app opens that screen. |
+| `onError` | required | `(code, message) => void`: an `error` message. The screen stays. |
+| `onFailure` | required | `(failure) => void`: an action got no valid answer (`no_response`, `unexpected_status`, `invalid_response`); nothing was applied. |
+| `onEvent` | none | `(fired) => void`: sees every event a block fires, before its action is queued. |
+| `registry`, `icons`, `renderBlockFrame` | as `FractalScreen` | The same as on `FractalScreen`. A frame decorator receives the gesture handlers in `info.props`, so spread them on the frame element. |
+
+- **Block state is data.** A tick, a typed text or a selection is a patch over the block's data in the core's `ActionScreenState`, so the screen draws it with the same renderers, and `values` reads it when an event fires. A `screen` message from a response, or a new `document`, starts from its own initial values.
+- **Gestures follow Flutter.** The innermost block that declares a gesture takes it. A tap waits 300 ms only when the block also declares `on_double_tap`; a press held 500 ms is an `on_large_tap`, and its release is not a tap. A disabled block posts nothing.
+- **One queue per mounted screen.** One action is in flight at a time, in firing order. Unmounting drops the actions not sent yet and ignores the answer in flight; StrictMode's second mount gets a fresh queue.
+- **Web deviation.** A `text_field` takes typing through a transparent input over its frame, as a `pin_input` does, so the field keeps drawing its own text and decoration; the caret is not drawn.
 
 ## Posting actions
 
