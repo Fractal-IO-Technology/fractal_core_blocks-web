@@ -18,13 +18,30 @@ export { BlockRegistry } from "./domain/block-renderer.ts";
 export type { BlockData, BlockRenderer } from "./domain/block-renderer.ts";
 export { renderBlock } from "./domain/render-block.ts";
 export { ROOT_CONTEXT } from "./domain/render-tree.ts";
-export type { Axis, BoxPart, Fill, IconPart, ImagePart, ListStyle, RenderContext, RenderPart, SlotDefaults, SlotPart, Style, TextPart } from "./domain/render-tree.ts";
+export type {
+  Axis,
+  BoxPart,
+  DropdownMenuModel,
+  DropdownMenuQuery,
+  Fill,
+  IconPart,
+  ImagePart,
+  ListStyle,
+  PinInputMode,
+  RenderContext,
+  RenderPart,
+  SearchInput,
+  SlotDefaults,
+  SlotPart,
+  Style,
+  TextPart,
+} from "./domain/render-tree.ts";
 
 /**
  * The renderers of the built-in block types. Block types move here from the Fractal composer one
  * by one, so this holds only the ones that have moved so far: `divider`, `spacer`, `text`, `icon`,
  * `image`, `icon_button`, `check_box`, `text_button`, `bell_toggle`, `column`, `row`, `padding`,
- * `expanded`, `flexible`, `container`, `card`, `single_child_scroll`, `grid`, `list`, `list_section`
- * and `list_row`.
+ * `expanded`, `flexible`, `container`, `card`, `single_child_scroll`, `grid`, `list`, `list_section`,
+ * `list_row`, `search`, `text_field` and `dropdown_menu`.
  */
 export const defaultRegistry: BlockRegistry = BlockRegistry.of(...BUILT_IN_RENDERERS);

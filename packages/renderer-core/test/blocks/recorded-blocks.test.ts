@@ -22,6 +22,9 @@ import grid from "./recorded/grid.json" with { type: "json" };
 import list from "./recorded/list.json" with { type: "json" };
 import list_section from "./recorded/list_section.json" with { type: "json" };
 import list_row from "./recorded/list_row.json" with { type: "json" };
+import search from "./recorded/search.json" with { type: "json" };
+import text_field from "./recorded/text_field.json" with { type: "json" };
+import dropdown_menu from "./recorded/dropdown_menu.json" with { type: "json" };
 
 /**
  * The block strategies against the Fractal composer's own `renderBlock`: each `recorded/<type>.json`
@@ -34,7 +37,7 @@ interface Recorded {
   readonly cases: readonly { readonly block: unknown; readonly context: unknown; readonly out: unknown }[];
 }
 
-const RECORDED: Readonly<Record<string, Recorded>> = { divider, spacer, text, icon, image, icon_button, check_box, text_button, bell_toggle, column, row, padding, expanded, flexible, container, card, single_child_scroll, grid, list, list_section, list_row };
+const RECORDED: Readonly<Record<string, Recorded>> = { divider, spacer, text, icon, image, icon_button, check_box, text_button, bell_toggle, column, row, padding, expanded, flexible, container, card, single_child_scroll, grid, list, list_section, list_row, search, text_field, dropdown_menu };
 
 describe.each(Object.entries(RECORDED))("%s rendered as the composer renders it", (type, recorded) => {
   it("is a corpus of that block type", () => {

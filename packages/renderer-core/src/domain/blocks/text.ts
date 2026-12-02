@@ -68,7 +68,7 @@ export const textRenderer: BlockRenderer = {
 };
 
 /** `text_alignment` as CSS (Flutter `TextAlign`): `start` / `end` follow the direction, `left` / `right` do not. */
-const TEXT_ALIGNS: Readonly<Partial<Record<string, NonNullable<Style["textAlign"]>>>> = {
+export const TEXT_ALIGNS: Readonly<Partial<Record<string, NonNullable<Style["textAlign"]>>>> = {
   start: "start",
   end: "end",
   center: "center",

@@ -145,14 +145,62 @@ export interface BoxPart {
   readonly barLayer?: "pressed" | "hovered";
   /** The box's tooltip (Flutter `IconButton.tooltip`), drawn as the element's `title`. */
   readonly title?: string;
-  /** The box's accessibility role: a button, a check box or a switch frame. */
-  readonly role?: "button" | "checkbox" | "switch";
+  /** The box's accessibility role: a button, a check box, a search bar, a switch or a progress bar frame. */
+  readonly role?: "button" | "checkbox" | "searchbox" | "switch" | "progressbar";
+  /**
+   * With `role: "progressbar"` (a `stat_progress_track` bar, S34 D10): `aria-valuemin` / `aria-valuemax`
+   * (0 / 100), `aria-valuenow` (the clamped value × 100, rounded) and `aria-valuetext`
+   * (`semantics_value`, else that number without a percent sign).
+   */
+  readonly ariaValue?: { readonly min: number; readonly max: number; readonly now: number; readonly text: string };
+  /** With `role: "searchbox"`: a read-only bar (`is_editable` false, Flutter `readOnly`): `aria-readonly`. */
+  readonly ariaReadonly?: true;
   /** With `role`: the control is disabled (`aria-disabled`). */
   readonly ariaDisabled?: true;
   /** With `role: "checkbox"` or `"switch"`: its state (Flutter `checked`, `mixed` for a tristate null value; a switch is never mixed). */
   readonly ariaChecked?: "true" | "false" | "mixed";
   /** The accessible name (`aria-label`): a `check_box`'s `semantic_label`, else its `title`; a `bell_toggle`'s `label`, else `off_label`. */
   readonly ariaLabel?: string;
+  /**
+   * A `dropdown_menu` frame's menu (S26 D1): the panel a host opens under the anchor on a tap, and
+   * the trailing slot it shows while open. Not drawn by a static render.
+   */
+  readonly menu?: DropdownMenuModel;
+  /** A `dropdown_menu` menu entry: its `value`, its label and whether it can be selected. */
+  readonly menuEntry?: { readonly value: string; readonly label: string; readonly enabled: boolean };
+  /**
+   * A `pin_input` frame's hidden text field (S25): what a host with a keyboard places over the cells.
+   * `inputMode` is the keyboard (`numeric` for `number_pad`, `tel` for `phone_pad`, `decimal` for
+   * `decimal_pad`), `maxLength` the `length`, `value` the sanitized prefilled value: an initial value,
+   * never a user edit, so it posts no `on_change` / `on_complete`; `enabled` is `config.is_enabled`.
+   */
+  readonly pinField?: { readonly inputMode: PinInputMode; readonly maxLength: number; readonly value: string; readonly enabled: boolean };
+}
+
+/** The `inputmode` of a `pin_input`'s hidden field. */
+export type PinInputMode = "numeric" | "tel" | "decimal" | "email" | "url" | "search" | "text";
+
+/** The open state of a `dropdown_menu` (Flutter `MenuAnchor` + `_DropdownMenuDefaultsM3`). */
+export interface DropdownMenuModel {
+  /** The menu panel, absolutely placed under the anchor inside the frame; its entries carry `menuEntry`. */
+  readonly panel: BoxPart;
+  /** The trailing slot while the menu is open (`selected_trailing_icon`), absent with `show_trailing_icon: false`. */
+  readonly openTrailing?: BoxPart;
+  /** The frame's children while the menu is open: the anchor with `openTrailing` in its trailing slot. */
+  readonly openChildren: readonly RenderPart[];
+  /** With `request_focus_on_tap`: the field takes text input (see `DropdownMenuQuery`). */
+  readonly query?: DropdownMenuQuery;
+}
+
+/**
+ * The text input of a `dropdown_menu` whose field can take focus (`request_focus_on_tap`, Flutter
+ * `requestFocusOnTap`): the field's starting `text` (the selected label), and whether typing filters
+ * the entries (`enable_filter`) and highlights the first match (`enable_search`).
+ */
+export interface DropdownMenuQuery {
+  readonly text: string;
+  readonly filter: boolean;
+  readonly search: boolean;
 }
 
 /** A line of text made of runs. */
@@ -161,6 +209,29 @@ export interface TextPart {
   readonly style: Style;
   /** Text runs; a run's style is added to the part's style. */
   readonly runs: readonly { readonly text: string; readonly style?: Style }[];
+  /**
+   * An editable line (a `dropdown_menu` with `request_focus_on_tap`): drawn as a text input in the
+   * part's style, starting with `value`, showing `placeholder` (the label or hint the line draws)
+   * while empty, disabled unless `enabled`. The runs are what the static line draws.
+   */
+  readonly input?: { readonly value: string; readonly placeholder: string; readonly enabled: boolean };
+  /**
+   * The text field of an editable, enabled `search` (S27): what a host with a keyboard draws instead
+   * of the static line. `value` is the bar's `text`, `placeholder` the hint; `inputMode` follows
+   * `keyboard_type` (default `text`), `enterKeyHint` follows `submit_label` (default `done`),
+   * `autoCapitalize` follows `text_capitalization` (default `none`), `autoFocus` is `auto_focus`.
+   */
+  readonly searchInput?: SearchInput;
+}
+
+/** The keyboard of a `search` field (see `TextPart.searchInput`). */
+export interface SearchInput {
+  readonly value: string;
+  readonly placeholder: string;
+  readonly inputMode: PinInputMode;
+  readonly enterKeyHint: "done" | "go" | "send" | "search" | "next" | "enter";
+  readonly autoCapitalize: "none" | "sentences" | "words" | "characters";
+  readonly autoFocus: boolean;
 }
 
 /**
