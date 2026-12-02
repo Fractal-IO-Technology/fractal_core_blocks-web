@@ -83,12 +83,27 @@ import { FRACTAL_STYLES, FractalActionScreen } from "@fractalio/react";
 | `onNavigate` | required | `(screenId) => void`: a `navigate` message; your app opens that screen. |
 | `onError` | required | `(code, message) => void`: an `error` message. The screen stays. |
 | `onFailure` | required | `(failure) => void`: an action got no valid answer (`no_response`, `unexpected_status`, `invalid_response`); nothing was applied. |
-| `onEvent` | none | `(fired) => void`: sees every event a block fires, before its action is queued. |
+| `onBlockFailure` | none | `(failure) => void`: a block was not changed as asked: a listener's `set` failed (`set_failed`, with the spec's `SET_*` code) or a `replace` names a block that is not on the screen (`block_not_found`). The block stays as it was. |
+| `onEvent` | none | `(fired) => void`: sees every event a block fires (`local` ones included), before its actions are queued. |
+| `events` | `defaultEventBus` | The `EventBus` the screen is on while mounted: your app posts events into it and observes the events its blocks fire (see [Listening](#listening)). |
 | `registry`, `icons`, `renderBlockFrame` | as `FractalScreen` | The same as on `FractalScreen`. A frame decorator receives the gesture handlers in `info.props`, so spread them on the frame element. |
 
 - **Block state is data.** A tick, a typed text or a selection is a patch over the block's data in the core's `ActionScreenState`, so the screen draws it with the same renderers, and `values` reads it when an event fires. A `screen` message from a response, or a new `document`, starts from its own initial values.
 - **Gestures follow Flutter.** The innermost block that declares a gesture takes it. A tap waits 300 ms only when the block also declares `on_double_tap`; a press held 500 ms is an `on_large_tap`, and its release is not a tap. A disabled block posts nothing.
 - **One queue per mounted screen.** One action is in flight at a time, in firing order. Unmounting drops the actions not sent yet and ignores the answer in flight; StrictMode's second mount gets a fresh queue.
+- **Blocks listen.** A block that declares `listens` changes itself (`set`) or asks the backend (`request`) when another block's event fires, or when your app posts one on `events`; a `replace` answer redraws only that block. An event declared `"local": true` posts no action of its own.
+
+```tsx
+import { EventBus } from "@fractalio/renderer-core";
+
+const events = new EventBus(); // or leave `events` out: every screen shares `defaultEventBus`
+events.observe(({ event }) => {
+  if (event.event_id === "add_to_cart") events.post({ event_id: "cart_changed", event_type: "on_change", data: { count: cart.add() } });
+});
+
+<FractalActionScreen document={screen} actions={actions} events={events} onBlockFailure={(failure) => console.warn(failure.kind)} {...handlers} />;
+```
+
 - **Web deviation.** A `text_field` takes typing through a transparent input over its frame, as a `pin_input` does, so the field keeps drawing its own text and decoration; the caret is not drawn.
 
 ## Posting actions
@@ -106,7 +121,7 @@ const session = new ActionSession({
   clock: systemClock,
   values, // every input block with an id registers a reader of its current value
   screenId: () => shown.screen_id,
-  target: { showScreen: (document) => show(document), navigate: (screenId) => open(screenId), error: (code, message) => alert(message) },
+  target: { showScreen: (document) => show(document), replaceBlock: (blockId, block) => swap(blockId, block), navigate: (screenId) => open(screenId), error: (code, message) => alert(message) },
   onFailure: (failure) => console.warn(failure.kind),
 });
 
@@ -115,9 +130,53 @@ for (const event of gestureEvents(button.data, "on_tap")) session.fire({ event, 
 ```
 
 - **One at a time, in order.** `fire` reads the values, the screen id and the time when the event fires, then queues the message. Each answer is applied before the next message is sent. `dispose()` drops what is still queued.
-- **The answer is applied whole or not at all.** It must be a `200` with a valid response. A `screen` message replaces the whole screen, `navigate` and `error` go to your `target`. Anything else is a failure: `no_response`, `unexpected_status` or `invalid_response`, and nothing is applied.
+- **The answer is applied whole or not at all.** It must be a `200` with a valid response. A `screen` message replaces the whole screen, `replace` one block (`target.replaceBlock`), `navigate` and `error` go to your `target`. Anything else is a failure: `no_response`, `unexpected_status` or `invalid_response`, and nothing is applied.
 - **Interaction helpers** turn a gesture or an edit into the events a block declares and its new value: `gestureEvents`, `checkBoxToggle`, `bellToggleTap`, `textFieldEdit`, `textFieldSubmit`, `pinInputEdit`, `searchTap`, `searchEdit`, `searchSubmit`, `dropdownMenuSelect`. Only the first declared event of each type is posted, as on iOS and Android, and `event_data` travels unchanged as the action's `context`.
 - **Your own transport and handlers.** Any `ActionSender` can replace `FetchActionSender`. `commands: ResponseCommandRegistry.of(...)` changes how a message kind is applied; a new kind needs the contract first, since every response is checked against the spec's schema.
+
+## Listening
+
+A block can react to an event another block fires, or one your app posts, without either knowing the other (the "Listening" section of the `@fractalio/spec` README). The block that fires declares the event as always; the block that reacts declares `listens`:
+
+```json
+{ "type": "column", "data": { "children": [
+  { "type": "text_field", "data": { "id": "name" } },
+  { "type": "text_button", "data": { "text": "Greet", "events": [{ "event_id": "hello_greet", "event_type": "on_tap", "local": true }] } },
+  { "type": "text", "data": { "id": "greeting", "text": "Hello.",
+      "listens": [{ "event_id": "hello_greet", "event_type": "on_tap", "set": { "text": { "$format": "Hello, {values.name}." } } }] } }
+] } }
+```
+
+`ActionScreenState` runs it without React. Connect it to an `ActionSession` for the actions and to an `EventBus` for your app's events:
+
+```ts
+import { ActionScreenState, EventBus, FetchActionSender, connectActionSession, connectEventBus, systemClock } from "@fractalio/renderer-core";
+
+const state = new ActionScreenState({ fractal: "1.0", screen_id: "home", data: column }); // the column above
+const connection = connectActionSession(state, {
+  url: "https://api.example.com/fractal/actions",
+  sender: new FetchActionSender(),
+  clock: systemClock,
+  onNavigate: (screenId) => open(screenId),
+  onError: (code, message) => alert(message),
+  onFailure: (failure) => console.warn(failure.kind),
+  onBlockFailure: (failure) => console.warn(failure.kind), // a set that failed, a replace of a block that is not there
+});
+const events = new EventBus(); // or defaultEventBus, shared by every screen on display
+const leave = connectEventBus(state, events);
+
+// A host (FractalActionScreen) turns typing and taps into interactions.
+state.interact([{ key: "children", index: 0 }], { kind: "edit", text: "Joni" });
+state.interact([{ key: "children", index: 1 }], { kind: "gesture", gesture: "on_tap" }); // the greeting reads "Hello, Joni.", nothing is posted
+
+// Your app posts into the screen "home" (leave `{ screenId }` out for every screen); its listeners handle it.
+events.post({ event_id: "hello_greet", event_type: "on_tap" }, { screenId: "home" });
+```
+
+- **Who receives an event.** The backend, with the event's own action, unless it is `local`; then every block of the screen with a `listens` entry of the same `event_id` and `event_type`, in document order; and your app, through `events.observe(...)`. An event your app posts reaches the listening blocks only: no action of its own.
+- **`set`** changes keys of the listening block's own data: a literal, `{ "$value": "values.name" }` or `{ "$format": "Hello, {event.name}." }`, reading the input values when the event fired and the event's data. It keeps what the user typed or chose in an input with an `id` unless it names that input's value key (`text`, `value` for a `pin_input`, `is_checked`, `is_on`, `initial_selection`). A failure (`SET_PATH_NOT_FOUND`, `SET_NOT_TEXT`, `SET_FORMAT_INVALID`, `SET_TYPE_MISMATCH`) changes nothing and goes to `onBlockFailure`. `applySet` is the same rule as a pure function.
+- **`request`** posts the event's action once more for the listening block, with `target_block_id`, after the event's own and in document order, through the same one-at-a-time queue. The backend usually answers with a `replace` message, which swaps that block whole and leaves the rest of the screen, its inputs included, as it is.
+- **Unknown keys.** A `set` that only adds a key this renderer does not know is applied, as the README asks of a renderer; the spec's reference `applySet` refuses it. Three cases of `set-cases.json` differ for that reason only (`S.unknown-key`, `S.set-key-named-like-a-binding`, `S.set-key-named-like-a-format`), as on iOS.
 
 ## Architecture
 
@@ -130,7 +189,7 @@ renderer-core:  adapters  ->  application  ->  domain
 ```
 
 - **domain**: the render tree, one renderer strategy per block type (with the layout its parent asks about), and an open block registry.
-- **application**: use cases (post an action, apply a response, run listeners) and the ports they need.
+- **application**: use cases (post an action, apply a response, run listeners, the application's `EventBus`) and the ports they need.
 - **adapters**: default implementations of those ports, such as a `fetch`-based action sender.
 
 `test/boundaries.test.ts` proves each restriction.
