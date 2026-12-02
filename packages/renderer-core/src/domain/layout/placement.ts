@@ -1,6 +1,7 @@
-import { dataOf } from "../block-data.ts";
+import type { Data } from "../block-data.ts";
+import type { Layout } from "../block-renderer.ts";
 import type { BoxPart, RenderContext, Style } from "../render-tree.ts";
-import { children, containerBounds, sizeOf } from "./fill.ts";
+import { obj, str } from "../values.ts";
 
 /**
  * What `renderBlock` does to every block's part with the context its parent offers (caps, tight
@@ -8,70 +9,13 @@ import { children, containerBounds, sizeOf } from "./fill.ts";
  */
 
 /**
- * Whether `block` has no text baseline (Flutter `getDistanceToBaseline` is null): a `divider`,
- * `spacer` or `image`; a childless `container` / `card` / `padding` / `expanded` / `flexible`, or one
- * whose child has none; a `row` / `column` none of whose children has one. Any other block is taken
- * to have one (it holds text).
+ * The layout answers of a block that wraps one `child` (`padding`, `expanded`, `flexible`, and a
+ * `container` / `card` with no length of its own on the axis asked): its child's, and without a child
+ * no baseline, no scroll and no pin row.
  */
-export function hasNoBaseline(block: unknown): boolean {
-  const node = dataOf(block);
-  if (node === undefined) return false;
-  const { type, data } = node;
-  switch (type) {
-    case "divider":
-    case "spacer":
-    case "image":
-      return true;
-    case "container":
-    case "card":
-    case "padding":
-    case "expanded":
-    case "flexible":
-      return data.child === undefined || hasNoBaseline(data.child);
-    case "column":
-    case "row":
-      return children(data).every(hasNoBaseline);
-    default:
-      return false;
-  }
-}
-
-/** Blocks that size themselves from their child where they have no length of their own. */
-export const HUGGING = new Set(["column", "row", "container", "padding", "card", "expanded", "flexible"]);
-
-/**
- * Whether `block`'s subtree holds a `single_child_scroll` along `dim` ("w": horizontal, "h":
- * vertical) reached only through blocks with no length of their own on that axis: the scroll's
- * viewport is bounded by the nearest ancestor that has one (Flutter passes the maximum down).
- */
-export function scrollsAlong(block: unknown, dim: "w" | "h"): boolean {
-  const node = dataOf(block);
-  if (node === undefined) return false;
-  const { type, data } = node;
-  switch (type) {
-    case "single_child_scroll":
-      return (data.is_vertical === false) === (dim === "w") || (data.child !== undefined && scrollsAlong(data.child, dim));
-    case "grid":
-    case "list":
-      // Its tiles / items are tight across, so only its own scroll axis reaches a bounded ancestor.
-      return (data.is_vertical === false) === (dim === "w");
-    case "column":
-    case "row":
-      return children(data).some((child) => scrollsAlong(child, dim));
-    case "card":
-      if ((dim === "w" ? sizeOf(data).width : sizeOf(data).height) !== undefined) return false;
-      return data.child !== undefined && scrollsAlong(data.child, dim);
-    case "container":
-      if (containerBounds(data)[dim].exact !== undefined) return false;
-      return data.child !== undefined && scrollsAlong(data.child, dim);
-    case "padding":
-    case "expanded":
-    case "flexible":
-      return data.child !== undefined && scrollsAlong(data.child, dim);
-    default:
-      return false;
-  }
-}
+export const childHasNoBaseline = (data: Data, layout: Layout): boolean => data.child === undefined || layout.hasNoBaseline(data.child);
+export const childScrollsAlong = (data: Data, dim: "w" | "h", layout: Layout): boolean => data.child !== undefined && layout.scrollsAlong(data.child, dim);
+export const childHoldsPinInput = (data: Data, layout: Layout): boolean => data.child !== undefined && layout.holdsPinInput(data.child);
 
 /** `max` capped at the parent's length: `100%`, or the smaller of `max` and `100%`. */
 export function atMostParent(max: unknown): string {
@@ -80,49 +24,24 @@ export function atMostParent(max: unknown): string {
 }
 
 /**
- * Whether `block`'s subtree holds a `pin_input` reached only through blocks with no width of their
- * own (S25): its row never shrinks, so CSS would grow every hugging ancestor to it (min-content)
- * where Flutter clamps them to the maximum width they receive.
- */
-export function holdsPinInput(block: unknown): boolean {
-  const node = dataOf(block);
-  if (node === undefined) return false;
-  const { type, data } = node;
-  switch (type) {
-    case "pin_input":
-      return true;
-    case "column":
-    case "row":
-      return children(data).some(holdsPinInput);
-    case "card":
-      return sizeOf(data).width === undefined && data.child !== undefined && holdsPinInput(data.child);
-    case "container":
-      return containerBounds(data).w.exact === undefined && data.child !== undefined && holdsPinInput(data.child);
-    case "padding":
-    case "expanded":
-    case "flexible":
-      return data.child !== undefined && holdsPinInput(data.child);
-    default:
-      return false;
-  }
-}
-
-/**
- * A hugging block between a bounded ancestor and a `single_child_scroll` along that axis, or a
- * `pin_input` (width only, S25), is capped at its parent's length (`max-width` / `max-height: 100%`).
- * Flutter passes the ancestor's maximum down, so the viewport is min(content, maximum) and a larger
+ * A hugging block (`Layout.hugs`) between a bounded ancestor and a `single_child_scroll` along that
+ * axis, or a `pin_input` (width only, S25; `Layout.scrollsAlong`, `Layout.holdsPinInput`), is capped
+ * at its parent's length (`max-width` / `max-height: 100%`). Flutter passes the ancestor's maximum down, so the viewport is min(content, maximum) and a larger
  * child scrolls, and a parent of a wider pin row keeps the maximum while the row overflows; CSS sizes
  * a hugging box from its content's min-content length, which would grow every block up to the bound
  * (or past it) instead. Not on an unbounded axis (`hugW` / `hugH`, or a row / column's main axis for
  * its direct child, as Flutter `RenderFlex` lays that out unbounded). Trees without such a scroll or
  * pin are unchanged.
  */
-export function cappedAtParent(part: BoxPart, block: unknown, context: RenderContext): BoxPart {
-  const type = dataOf(block)?.type;
-  if (type === undefined || !HUGGING.has(type)) return part;
+export function cappedAtParent(part: BoxPart, block: unknown, context: RenderContext, layout: Layout): BoxPart {
+  const type = str(obj(block)?.type);
+  if (type === undefined || !layout.hugs(type)) return part;
   const capW =
-    context.hugW !== true && !(context.flexChild === true && context.axis === "h") && part.style.width === undefined && (scrollsAlong(block, "w") || holdsPinInput(block));
-  const capH = context.hugH !== true && !(context.flexChild === true && context.axis === "v") && part.style.height === undefined && scrollsAlong(block, "h");
+    context.hugW !== true &&
+    !(context.flexChild === true && context.axis === "h") &&
+    part.style.width === undefined &&
+    (layout.scrollsAlong(block, "w") || layout.holdsPinInput(block));
+  const capH = context.hugH !== true && !(context.flexChild === true && context.axis === "v") && part.style.height === undefined && layout.scrollsAlong(block, "h");
   if (!capW && !capH) return part;
   return {
     ...part,

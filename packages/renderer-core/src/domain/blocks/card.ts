@@ -1,16 +1,52 @@
-import type { BlockRenderer } from "../block-renderer.ts";
+import type { Data } from "../block-data.ts";
+import type { BlockLayout, BlockRenderer, Layout } from "../block-renderer.ts";
 import { cornerRadiiCss } from "../layout/corners.ts";
 import { CLIPS, elevationShadowCss, tintOpacity } from "../layout/elevation.ts";
-import { sizeOf } from "../layout/fill.ts";
+import { FULL_FILL, NO_FILL, sizeOf } from "../layout/fill.ts";
 import { OUTLINE_VARIANT, cardMargin } from "../layout/metrics.ts";
 import { discLayer } from "../layout/paint.ts";
 import { keepExact, withinParent } from "../layout/parent.ts";
 import { box, slot } from "../layout/parts.ts";
-import { tightened } from "../layout/placement.ts";
+import { childHasNoBaseline, childHoldsPinInput, childScrollsAlong, tightened } from "../layout/placement.ts";
 import { sizing, within } from "../layout/sizing.ts";
-import type { Axis, RenderContext, Style } from "../render-tree.ts";
+import type { Axis, Fill, RenderContext, Style } from "../render-tree.ts";
 import { alignmentOf, borderCss, boxPaintCss, flexAlign, isAlignment, joinShadows, paddingCss, shadowCss } from "../style.ts";
 import { num, str } from "../values.ts";
+
+/**
+ * Contract 2.0 `card` (Flutter `Card`): the constraints pass through to the child, so the card is as
+ * greedy as its child; without a child it is the smallest size (its margin). `alignment_geometry`
+ * fills each bounded axis, as a `container` with an alignment (Flutter `Align`). A `size` axis is
+ * tight and never fills. The card is not a flex child.
+ */
+function cardFill(data: Data, layout: Layout): Fill {
+  if (data.child === undefined) return NO_FILL;
+  const size = sizeOf(data);
+  const greedy = isAlignment(data.alignment_geometry) ? FULL_FILL : layout.fillOf(data.child, "v");
+  return { w: size.width === undefined && greedy.w, h: size.height === undefined && greedy.h };
+}
+
+/** A card's main-axis length in a row / column laid out on `axis`: its `size` there plus the margin (Flutter `Card` wraps its `Material` in a `Padding`). */
+function cardFixedMain(data: Data, axis: Axis): number | undefined {
+  const length = axis === "v" ? sizeOf(data).height : sizeOf(data).width;
+  if (length === undefined) return undefined;
+  const margin = cardMargin(data);
+  return length + (axis === "v" ? margin.top + margin.bottom : margin.start + margin.end);
+}
+
+/**
+ * What a `card` answers its parent: its fill (`cardFill`) and fixed length; its child's baseline
+ * (none without one); its child's scroll and pin row on an axis without a `size`. It sizes itself
+ * from its child.
+ */
+const cardLayout: BlockLayout = {
+  fill: (data, _axis, _flexChild, layout) => cardFill(data, layout),
+  fixedMain: cardFixedMain,
+  hasNoBaseline: childHasNoBaseline,
+  scrollsAlong: (data, dim, layout) => (dim === "w" ? sizeOf(data).width : sizeOf(data).height) === undefined && childScrollsAlong(data, dim, layout),
+  holdsPinInput: (data, layout) => sizeOf(data).width === undefined && childHoldsPinInput(data, layout),
+  hugsChild: true,
+};
 
 /**
  * Contract 2.0 `card`, following Flutter `Card` / `Card.filled` / `Card.outlined` with the Material
@@ -34,6 +70,7 @@ import { num, str } from "../values.ts";
  */
 export const cardRenderer: BlockRenderer = {
   type: "card",
+  layout: cardLayout,
   render(data, context, fill) {
     const size = sizeOf(data);
     const margin = cardMargin(data);

@@ -1,6 +1,7 @@
 import type { Data } from "../block-data.ts";
+import type { Layout } from "../block-renderer.ts";
 import type { BoxPart, Fill, RenderContext, Style } from "../render-tree.ts";
-import { NO_FILL, fillOf, fillsShare, flexOf } from "./fill.ts";
+import { NO_FILL, flexOf } from "./fill.ts";
 import { box, slot } from "./parts.ts";
 import { direction, sizing, within } from "./sizing.ts";
 
@@ -11,14 +12,14 @@ import { direction, sizing, within } from "./sizing.ts";
  * child's fill. Inside one it takes its flex share of the main axis (`flex`, default 1), or packs
  * to its child when the stack gives a `flexShare` / `flexPacked` plan.
  */
-export function flexChildBox(data: Data, context: RenderContext, fill: Fill, tight: boolean): BoxPart {
+export function flexChildBox(data: Data, context: RenderContext, fill: Fill, tight: boolean, layout: Layout): BoxPart {
   const { axis } = context;
   const vertical = axis === "v";
   const lineUp: Style = { display: "flex", flexDirection: direction(axis), alignItems: "flex-start", justifyContent: "flex-start" };
   const child = (extra: Omit<RenderContext, "axis">) => (data.child === undefined ? [] : [slot("child", within(context, axis, extra))]);
   const bounded = context.flexChild === true && (vertical ? context.hugH !== true : context.hugW !== true);
   if (!bounded) {
-    const childFill = data.child === undefined ? NO_FILL : fillOf(data.child, axis);
+    const childFill = data.child === undefined ? NO_FILL : layout.fillOf(data.child, axis);
     return box(
       { ...sizing(childFill, context), ...lineUp },
       child({
@@ -39,7 +40,7 @@ export function flexChildBox(data: Data, context: RenderContext, fill: Fill, tig
   const crossTight = vertical ? (context.tightW === true ? { tightW: true } : {}) : context.tightH === true ? { tightH: true } : {};
   const forced = child({ ...(tight ? (vertical ? { tightH: true } : { tightW: true }) : {}), ...crossTight });
   const share = context.flexShare;
-  const packing = !tight && (data.child === undefined || !fillsShare(data.child, axis));
+  const packing = !tight && (data.child === undefined || !layout.mainFill(data.child, axis));
   if (context.flexPacked === true || (share !== undefined && packing)) {
     const most: Style = share === undefined ? {} : vertical ? { maxHeight: share } : { maxWidth: share };
     return box({ ...sizing(fill, context), flex: "0 1 auto", ...most, ...lineUp, ...minMain }, forced);

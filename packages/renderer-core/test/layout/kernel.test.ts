@@ -6,19 +6,10 @@
  * for byte is pinned as well.
  */
 import { describe, expect, it } from "vitest";
-import {
-  FULL_FILL,
-  NO_FILL,
-  axisBounds,
-  children,
-  containerBounds,
-  fillOf,
-  flexOf,
-  isFlex,
-  mainFill,
-  sizeOf,
-} from "../../src/domain/layout/fill.ts";
-import { fixedMain, flexPlans, packs } from "../../src/domain/layout/flex.ts";
+import { defaultRegistry } from "../../src/index.ts";
+import type { Axis } from "../../src/index.ts";
+import { FULL_FILL, NO_FILL, axisBounds, children, containerBounds, flexOf, sizeOf } from "../../src/domain/layout/fill.ts";
+import { flexPlans } from "../../src/domain/layout/flex.ts";
 import { atLeastZero, cardMargin, divider, iconBlockSize, iconButtonMetrics, nonNegative, textButtonMetrics } from "../../src/domain/layout/metrics.ts";
 import { ICON_COLOR, ICON_SIZE, box, icon, slot, text, unlabeledGlyph } from "../../src/domain/layout/parts.ts";
 import { FIXED, direction, sizing, within } from "../../src/domain/layout/sizing.ts";
@@ -28,12 +19,15 @@ import type { Recorded } from "./recorded.ts";
 
 const recorded = recordedJson as Recorded;
 
+/** The composer's per-type answers are the built-in strategies' now, asked through the default registry. */
+const layout = defaultRegistry.layout;
+
 const kernel: Readonly<Record<string, (...args: never[]) => unknown>> = {
-  fillOf,
-  fixedMain,
-  packs,
-  mainFill,
-  isFlex,
+  fillOf: (block: unknown, axis: Axis, flexChild?: boolean) => layout.fillOf(block, axis, flexChild),
+  fixedMain: (block: unknown, axis: Axis) => layout.fixedMain(block, axis),
+  packs: (block: unknown, axis: Axis) => layout.packs(block, axis),
+  mainFill: (block: unknown, axis: Axis) => layout.mainFill(block, axis),
+  isFlex: (block: unknown) => layout.isFlex(block),
   sizing,
   within,
   axisBounds,
@@ -42,7 +36,7 @@ const kernel: Readonly<Record<string, (...args: never[]) => unknown>> = {
   children,
   flexOf,
   direction,
-  flexPlans,
+  flexPlans: (blocks: readonly unknown[], axis: Axis, spacing: number) => flexPlans(blocks, axis, spacing, layout),
   iconButtonMetrics,
   textButtonMetrics,
   divider,
@@ -76,7 +70,9 @@ describe("the layout kernel matches the composer", () => {
   }
 });
 
-describe("fillOf", () => {
+describe("layout.fillOf", () => {
+  const { fillOf } = layout;
+
   const text = (value: string) => ({ type: "text", data: { text: value } });
 
   it("never fills for anything that is not a contract block", () => {
@@ -113,12 +109,12 @@ describe("flexPlans", () => {
   const flexible = { type: "flexible", data: {} };
 
   it("plans nothing without a packing flexible", () => {
-    expect(flexPlans([{ type: "spacer", data: {} }], "h", 0)).toBeUndefined();
+    expect(flexPlans([{ type: "spacer", data: {} }], "h", 0, layout)).toBeUndefined();
   });
 
   it("splits the space left by fixed siblings and gaps between the flex children", () => {
     const icon20 = { type: "icon", data: { icon_size: 20 } };
-    expect(flexPlans([flexible, { type: "spacer", data: { flex: 3 } }, icon20], "h", 8)).toEqual([
+    expect(flexPlans([flexible, { type: "spacer", data: { flex: 3 } }, icon20], "h", 8, layout)).toEqual([
       { flexShare: "calc((100% - 36px) * 1 / 4)" },
       { flexShare: "calc((100% - 36px) * 3 / 4)" },
       { rigid: true },

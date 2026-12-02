@@ -17,6 +17,7 @@ import { num, obj, str } from "../values.ts";
  */
 export const iconRenderer: BlockRenderer = {
   type: "icon",
+  layout: { fixedMain: (data) => iconBlockSize(data) },
   render: (data, context, fill) => iconBox(data, context, (frame) => sizing(fill, context, frame)),
 };
 

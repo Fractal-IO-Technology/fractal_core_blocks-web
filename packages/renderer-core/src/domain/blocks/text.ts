@@ -1,12 +1,23 @@
 import type { BlockRenderer } from "../block-renderer.ts";
 import type { Data } from "../block-data.ts";
-import { sizeOf } from "../layout/fill.ts";
+import { NO_FILL, sizeOf } from "../layout/fill.ts";
 import { keepExact, withinParent } from "../layout/parent.ts";
 import { box } from "../layout/parts.ts";
 import { sizing } from "../layout/sizing.ts";
-import type { Style } from "../render-tree.ts";
+import type { Fill, Style } from "../render-tree.ts";
 import { PRIMARY_COLOR, alignmentOf, flexAlign, iosLines, isAlignment, textRunCss, textStyleCss } from "../style.ts";
 import { num, obj, str } from "../values.ts";
+
+/**
+ * Contract 2.0 `text` (Flutter `Text`): never greedy, it hugs its lines. The `alignment_geometry`
+ * extension fills each bounded axis (the glyphs are placed there, as a `container` with an
+ * alignment); a `size` axis is exact and never fills.
+ */
+function textFill(data: Data): Fill {
+  if (!isAlignment(data.alignment_geometry)) return NO_FILL;
+  const size = sizeOf(data);
+  return { w: size.width === undefined, h: size.height === undefined };
+}
 
 /**
  * Contract 2.0 `text`, following Flutter `Text` / `RenderParagraph`: laid out with the constraints it
@@ -27,6 +38,7 @@ import { num, obj, str } from "../values.ts";
  */
 export const textRenderer: BlockRenderer = {
   type: "text",
+  layout: { fill: textFill },
   render(data, context, fill) {
     const config = obj(data.config) ?? {};
     const size = sizeOf(data);

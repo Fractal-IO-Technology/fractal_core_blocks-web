@@ -1,10 +1,10 @@
 import { dataOf } from "../block-data.ts";
 import type { Data } from "../block-data.ts";
+import type { Layout } from "../block-renderer.ts";
 import { sizeOf } from "../layout/fill.ts";
-import { fixedMain } from "../layout/flex.ts";
 import { atLeastZero } from "../layout/metrics.ts";
 import { box, slot } from "../layout/parts.ts";
-import { withSlotDefaults } from "../layout/slot-defaults.ts";
+import { withSlotDefaults } from "./slot-defaults.ts";
 import type { RenderPart, SlotDefaults, Style } from "../render-tree.ts";
 import { alignmentOf, flexAlign } from "../style.ts";
 import { num, obj } from "../values.ts";
@@ -34,9 +34,10 @@ export interface SlotExtent {
  * The estimated height and baseline of a title / subtitle (D23): a `text` as one line of its style
  * over the tile's default (`font_size` × `height`, the font's metrics), a block of known height (a
  * sized `container`, an `icon`, ...) with its bottom as the baseline (Flutter: a box without a
- * baseline uses its height), a `*_dimension` box its constant; anything else 0.
+ * baseline uses its height; its length from `Layout.fixedMain`), a `*_dimension` box its constant;
+ * anything else 0.
  */
-export function slotExtent(block: unknown, textDefaults: Data, boxHeight?: number): SlotExtent {
+export function slotExtent(block: unknown, textDefaults: Data, layout: Layout, boxHeight?: number): SlotExtent {
   if (boxHeight !== undefined) return { height: boxHeight, baseline: boxHeight };
   const node = dataOf(block);
   if (node === undefined) return { height: 0, baseline: 0 };
@@ -49,7 +50,7 @@ export function slotExtent(block: unknown, textDefaults: Data, boxHeight?: numbe
     const line = factor !== undefined && factor > 0 ? font * factor : extra !== undefined ? font * 1.2 + Math.max(0, extra - font) : glyphs;
     return { height: sizeOf(node.data).height ?? line, baseline: (line - glyphs) / 2 + font * FONT_ASCENT };
   }
-  const height = fixedMain(block, "v") ?? 0;
+  const height = layout.fixedMain(block, "v") ?? 0;
   return { height, baseline: height };
 }
 

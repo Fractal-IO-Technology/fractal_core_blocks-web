@@ -2,6 +2,7 @@ import type { BlockRenderer } from "../block-renderer.ts";
 import type { Data } from "../block-data.ts";
 import { cornerRadiiCss } from "../layout/corners.ts";
 import { CLIPS, elevationShadowCss } from "../layout/elevation.ts";
+import { sizeOf } from "../layout/fill.ts";
 import { textButtonMetrics } from "../layout/metrics.ts";
 import type { TextButtonVariant } from "../layout/metrics.ts";
 import { withinParent } from "../layout/parent.ts";
@@ -35,6 +36,17 @@ import type { Ink } from "./material.ts";
  */
 export const textButtonRenderer: BlockRenderer = {
   type: "text_button",
+  layout: {
+    // Flutter `ButtonStyleButton` hugs its content (`Align` with width / height factor 1), so it never
+    // fills. Its length is known from the data only along a `size` axis (fixedSize); otherwise the label decides.
+    fixedMain(data, axis) {
+      const length = axis === "v" ? sizeOf(data).height : sizeOf(data).width;
+      const { visual, frame } = textButtonMetrics(data);
+      const exact = axis === "v" ? visual.height : visual.width;
+      if (length === undefined || exact === undefined) return undefined;
+      return Math.max(exact, axis === "v" ? frame.minHeight : frame.minWidth);
+    },
+  },
   render(data, context, fill) {
     const metrics = textButtonMetrics(data);
     const { w, h } = metrics;

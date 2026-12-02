@@ -50,6 +50,8 @@ function sectionHeader(title: string, recipe: ListRecipe): TextPart[] {
  */
 export const listSectionRenderer: BlockRenderer = {
   type: "list_section",
+  // Fills a bounded width, hugs its height.
+  layout: { fill: () => ({ w: true, h: false }) },
   render(data, context) {
     const style = context.list ?? "plain";
     const recipe = LIST_RECIPES[style];

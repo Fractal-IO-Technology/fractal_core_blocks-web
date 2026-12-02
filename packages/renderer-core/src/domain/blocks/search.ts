@@ -92,6 +92,8 @@ const SEARCH_CAPITALIZATION: Readonly<Partial<Record<string, SearchInput["autoCa
  */
 export const searchRenderer: BlockRenderer = {
   type: "search",
+  // Fills a bounded width unless it has a `size` width; hugs its height.
+  layout: { fill: (data) => ({ w: sizeOf(data).width === undefined, h: false }) },
   render(data, context, fill) {
     const enabled = data.is_enabled !== false;
     const editable = data.is_editable !== false;
