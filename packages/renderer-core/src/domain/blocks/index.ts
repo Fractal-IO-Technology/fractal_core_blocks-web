@@ -1,13 +1,31 @@
 import { bellToggleRenderer } from "./bell-toggle.ts";
 import { checkBoxRenderer } from "./check-box.ts";
 import { dividerRenderer } from "./divider.ts";
+import { expandedRenderer, flexibleRenderer } from "./flex.ts";
 import { iconButtonRenderer } from "./icon-button.ts";
 import { iconRenderer } from "./icon.ts";
 import { imageRenderer } from "./image.ts";
+import { paddingRenderer } from "./padding.ts";
 import { spacerRenderer } from "./spacer.ts";
+import { columnRenderer, rowRenderer } from "./stack.ts";
 import { textButtonRenderer } from "./text-button.ts";
 import { textRenderer } from "./text.ts";
 import type { BlockRenderer } from "../block-renderer.ts";
 
 /** The built-in block strategies, in the order they moved from the Fractal composer. */
-export const BUILT_IN_RENDERERS: readonly BlockRenderer[] = [dividerRenderer, spacerRenderer, textRenderer, iconRenderer, imageRenderer, iconButtonRenderer, checkBoxRenderer, textButtonRenderer, bellToggleRenderer];
+export const BUILT_IN_RENDERERS: readonly BlockRenderer[] = [
+  dividerRenderer,
+  spacerRenderer,
+  textRenderer,
+  iconRenderer,
+  imageRenderer,
+  iconButtonRenderer,
+  checkBoxRenderer,
+  textButtonRenderer,
+  bellToggleRenderer,
+  columnRenderer,
+  rowRenderer,
+  paddingRenderer,
+  expandedRenderer,
+  flexibleRenderer,
+];
