@@ -124,6 +124,12 @@ export interface BoxPart {
   readonly stateLayer?: true;
   /** The whole box is one press target (a button or check box frame, its tap-target margin included). */
   readonly pressable?: true;
+  /**
+   * `single_child_scroll` / `grid` / `list` `keyboard_dismiss_behavior: on_drag` (Flutter
+   * `ScrollViewKeyboardDismissBehavior.onDrag`): a drag on this box should blur the focused field.
+   * A marker for a host that has a keyboard.
+   */
+  readonly keyboardDismiss?: "on_drag";
   /** The box's tooltip (Flutter `IconButton.tooltip`), drawn as the element's `title`. */
   readonly title?: string;
   /** The box's accessibility role: a button, a check box or a switch frame. */
