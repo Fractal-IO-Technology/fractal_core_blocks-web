@@ -32,6 +32,12 @@ function menuEntries(data: LooseData): MenuEntry[] {
   return Array.isArray(data.items) ? data.items.flatMap((item) => (typeof item === "string" ? [{ value: item, label: item, enabled: true }] : [])) : [];
 }
 
+/** The entry `initial_selection` names, if any. */
+function selectedEntry(data: LooseData, entries: readonly MenuEntry[]): MenuEntry | undefined {
+  const initial = str(data.initial_selection);
+  return entries.find((entry) => entry.value === initial);
+}
+
 /** A selection of `entry`, or of nothing. */
 function selection(entry: MenuEntry | undefined, events: readonly BlockEvent[]): MenuSelection {
   return entry === undefined ? { value: null, events } : { value: entry.value, label: entry.label, events };
@@ -46,9 +52,11 @@ function selection(entry: MenuEntry | undefined, events: readonly BlockEvent[]):
 export function dropdownMenuSelect(data: LooseData, value: string): MenuSelection {
   const entries = menuEntries(data);
   const chosen = entries.find((entry) => entry.value === value);
-  if (data.is_enabled === false || chosen === undefined || !chosen.enabled) {
-    const initial = str(data.initial_selection);
-    return selection(entries.find((entry) => entry.value === initial), []);
-  }
+  if (data.is_enabled === false || chosen === undefined || !chosen.enabled) return selection(selectedEntry(data, entries), []);
   return selection(chosen, posted(data, "on_change"));
+}
+
+/** The value a `dropdown_menu` holds: the `value` of the entry `initial_selection` names, `null` when it names none. */
+export function dropdownMenuValue(data: LooseData): string | null {
+  return selectedEntry(data, menuEntries(data))?.value ?? null;
 }
