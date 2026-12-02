@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { ActionScreenState, connectActionSession, defaultRegistry, FetchActionSender, ROOT_CONTEXT, systemClock } from "@fractalio/renderer-core";
-import type { ActionFailure, ActionSender, BlockRegistry, Clock, FiredEvent, ScreenDocument } from "@fractalio/renderer-core";
+import { ActionScreenState, connectActionSession, connectEventBus, defaultEventBus, defaultRegistry, FetchActionSender, ROOT_CONTEXT, systemClock } from "@fractalio/renderer-core";
+import type { ActionFailure, ActionSender, BlockFailure, BlockRegistry, Clock, EventBus, FiredEvent, ScreenDocument } from "@fractalio/renderer-core";
 import type { IconProvider } from "../icon-provider.ts";
 import { LucideIcons } from "../icons/lucide.tsx";
 import { defaultBlockFrame } from "../screen/block-frame.tsx";
@@ -40,8 +40,20 @@ export interface FractalActionScreenProps {
   readonly onError: (code: string, message: string) => void;
   /** An action got no valid answer (no response, another status, an invalid body). Nothing was applied. */
   readonly onFailure: (failure: ActionFailure) => void;
-  /** Sees every event the screen's blocks fire, before its action is queued. */
+  /**
+   * A block was not changed as asked: a listening block's `set` failed (`SET_PATH_NOT_FOUND`,
+   * `SET_NOT_TEXT`, `SET_FORMAT_INVALID`, `SET_TYPE_MISMATCH`), or a `replace` message names a block
+   * that is not on the screen. That block stays as it was. Ignored when absent.
+   */
+  readonly onBlockFailure?: (failure: BlockFailure) => void;
+  /** Sees every event the screen's blocks fire (`local` ones included), before its actions are queued. */
   readonly onEvent?: (fired: FiredEvent) => void;
+  /**
+   * The bus the screen is on while it is mounted: the application posts events into it (to this
+   * screen by its `screen_id`, or to every screen) and observes the events its blocks fire. Default
+   * `defaultEventBus`, shared by every screen that is given none.
+   */
+  readonly events?: EventBus;
   /** The renderers to draw blocks with; default `defaultRegistry`. */
   readonly registry?: BlockRegistry;
   /** Draws the glyphs (`icon` parts); default `LucideIcons`. */
@@ -54,9 +66,13 @@ export interface FractalActionScreenProps {
  * A Fractal screen that speaks the protocol's actions (Android `FIOCoreActionScreen`; the "Actions"
  * section of the `@fractalio/spec` README): its blocks take taps, double taps, long presses and
  * typing, each event a block declares posts an action message to `actions.url` with the screen's
- * input values, and the answers are applied in order: a `screen` replaces what is shown, `navigate`
- * and `error` go to the application, a failure to `onFailure`. One action is sent at a time;
- * unmounting drops the ones not sent yet.
+ * input values, and the answers are applied in order: a `screen` replaces what is shown, `replace`
+ * swaps one block, `navigate` and `error` go to the application, a failure to `onFailure`. One
+ * action is sent at a time; unmounting drops the ones not sent yet.
+ *
+ * Listening ("Listening" in the same README): a block that declares `listens` handles the events
+ * the screen's blocks fire and the ones the application posts on `events`, changing itself (`set`)
+ * or asking the backend (`request`); an event declared `local` posts no action of its own.
  *
  * Block state (a check box ticked, the text typed) is data patched over the document in the core's
  * `ActionScreenState`, drawn by the same presentational screen as `FractalScreen`; a new document,
@@ -67,6 +83,7 @@ export function FractalActionScreen(props: FractalActionScreenProps): ReactNode 
   const state = useActionScreenState(document);
   const [gestures] = useState(() => new GestureRecognizer());
   useActionSession(state, props);
+  useEventBus(state, props.events ?? defaultEventBus);
   // A gesture waiting on a screen that is gone is dropped.
   useEffect(() => () => gestures.cancel(), [gestures, state.revision]);
 
@@ -107,8 +124,14 @@ function useActionSession(state: ActionScreenState, props: FractalActionScreenPr
       onNavigate: (screenId) => latest.current.onNavigate(screenId),
       onError: (code, message) => latest.current.onError(code, message),
       onFailure: (failure) => latest.current.onFailure(failure),
+      onBlockFailure: (failure) => latest.current.onBlockFailure?.(failure),
       onEvent: (fired) => latest.current.onEvent?.(fired),
     });
     return () => connection.disconnect();
   }, [state, url, sender, clock]);
+}
+
+/** Puts the screen on `bus` while it is mounted; another bus moves it there. */
+function useEventBus(state: ActionScreenState, bus: EventBus): void {
+  useEffect(() => connectEventBus(state, bus), [state, bus]);
 }
