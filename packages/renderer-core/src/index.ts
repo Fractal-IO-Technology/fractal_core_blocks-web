@@ -21,6 +21,8 @@ export { renderBlock } from "./domain/render-block.ts";
 export { BLUEPRINT_INK, BLUEPRINT_PAPER, blueprintPart, blueprintScreenStyle, blueprintStyle } from "./domain/blueprint.ts";
 export type { PreviewAppearance } from "./domain/blueprint.ts";
 export { ROOT_CONTEXT } from "./domain/render-tree.ts";
+export type { BlockEvent, EventType, FiredEvent } from "./domain/events.ts";
+export * from "./application/index.ts";
 export type {
   Axis,
   BoxPart,
