@@ -4,6 +4,7 @@ import { sizeOf } from "../layout/fill.ts";
 import { withinParent } from "../layout/parent.ts";
 import { box } from "../layout/parts.ts";
 import { sizing } from "../layout/sizing.ts";
+import { percent } from "../layout/units.ts";
 import type { BoxPart, ImagePart, RenderPart, Style } from "../render-tree.ts";
 import { alignmentOf, cssBlendMode, cssColor } from "../style.ts";
 import { num, obj, str } from "../values.ts";
@@ -117,8 +118,6 @@ const BACKGROUND_SIZE: Readonly<Record<BoxFit, string>> = {
   scale_down: "auto",
 };
 const BACKGROUND_REPEAT: Readonly<Partial<Record<string, string>>> = { repeat: "repeat", repeat_x: "repeat-x", repeat_y: "repeat-y" };
-
-const percent = (fraction: number): string => `${Math.round(fraction * 1000) / 10}%`;
 
 /**
  * Where a picture is drawn in its layer (Flutter `paintImage`: the destination rect by `fit`, placed

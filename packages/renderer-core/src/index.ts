@@ -38,10 +38,7 @@ export type {
 } from "./domain/render-tree.ts";
 
 /**
- * The renderers of the built-in block types. Block types move here from the Fractal composer one
- * by one, so this holds only the ones that have moved so far: `divider`, `spacer`, `text`, `icon`,
- * `image`, `icon_button`, `check_box`, `text_button`, `bell_toggle`, `column`, `row`, `padding`,
- * `expanded`, `flexible`, `container`, `card`, `single_child_scroll`, `grid`, `list`, `list_section`,
- * `list_row`, `search`, `text_field` and `dropdown_menu`.
+ * The renderers of all 27 built-in block types of the contract, each moved from the Fractal
+ * composer behind snapshots that prove the output stayed the same.
  */
 export const defaultRegistry: BlockRegistry = BlockRegistry.of(...BUILT_IN_RENDERERS);

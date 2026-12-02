@@ -51,7 +51,7 @@ describe("render snapshots", () => {
 
 describe("the built-in registry", () => {
   /** The block types that have moved from the composer so far, in the order they moved. */
-  const MIGRATED = ["divider", "spacer", "text", "icon", "image", "icon_button", "check_box", "text_button", "bell_toggle", "column", "row", "padding", "expanded", "flexible", "container", "card", "single_child_scroll", "grid", "list", "list_section", "list_row", "search", "text_field", "dropdown_menu"];
+  const MIGRATED = ["divider", "spacer", "text", "icon", "image", "icon_button", "check_box", "text_button", "bell_toggle", "column", "row", "padding", "expanded", "flexible", "container", "card", "single_child_scroll", "grid", "list", "list_section", "list_row", "search", "text_field", "dropdown_menu", "pin_input", "alert_banner", "stat_progress_track"];
 
   it("renders the block types that have moved", () => {
     expect(defaultRegistry.types()).toEqual(MIGRATED);
