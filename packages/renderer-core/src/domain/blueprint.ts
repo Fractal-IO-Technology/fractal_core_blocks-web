@@ -67,8 +67,11 @@ export function blueprintPart(part: RenderPart): RenderPart {
           : {};
       return { ...part, style: { ...ghost, ...tiles } };
     }
-    case "icon":
-      return { ...part, color: BLUEPRINT_INK };
+    case "icon": {
+      const { fill: _fill, ...glyph } = part;
+      void _fill;
+      return { ...glyph, color: BLUEPRINT_INK };
+    }
     case "slot":
       return part;
   }

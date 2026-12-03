@@ -335,3 +335,66 @@ describe("FractalActionScreen: answers and documents", () => {
     expect(sender.names()).toStrictEqual(["confirm_tapped"]);
   });
 });
+
+describe("FractalActionScreen: avatars", () => {
+  const avatar = (id: string, events: unknown[] = [tapEvent(`${id}_tapped`)], extra: Record<string, unknown> = {}) => ({
+    type: "avatar",
+    data: { id, initials: id.toUpperCase(), semantic_label: id, events, ...extra },
+  });
+  const group = (data: Record<string, unknown>) => ({ type: "avatar_group", data });
+
+  /** Taps `target`, lets the session send its action and answers it, so the next tap is sent too. */
+  async function tap(sender: FakeSender, target: Element): Promise<void> {
+    fireEvent.click(target);
+    await settle();
+    sender.sent.at(-1)?.answer(respond());
+    await settle();
+  }
+
+  it("posts an avatar's on_tap, and nothing for its double tap or long press", async () => {
+    vi.useFakeTimers();
+    const events = [tapEvent("opened"), { event_id: "liked", event_type: "on_double_tap" }, { event_id: "held", event_type: "on_large_tap" }];
+    const { sender } = setup(doc(column(avatar("olivia", events))));
+    const target = screen.getByRole("button", { name: "olivia" });
+
+    await tap(sender, target);
+    fireEvent.doubleClick(target);
+    fireEvent.pointerDown(target, { button: 0 });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    await settle();
+
+    expect(sender.names()).toStrictEqual(["opened"]);
+  });
+
+  it("posts nothing for an avatar that declares no tap", async () => {
+    const { sender } = setup(doc(column(avatar("olivia", []))));
+
+    fireEvent.click(screen.getByRole("img", { name: "olivia" }));
+    await settle();
+
+    expect(sender.sent).toHaveLength(0);
+  });
+
+  it("posts a child's on_tap only, and the group's for a child without one, the +N avatar and a gap", async () => {
+    const tapped = group({ events: [tapEvent("group_tapped")], total_count: 4, children: [avatar("a"), avatar("b", [])] });
+    const { sender, view } = setup(doc(tapped));
+
+    await tap(sender, screen.getByRole("button", { name: "a" }));
+    await tap(sender, screen.getByRole("img", { name: "b" }));
+    await tap(sender, screen.getByText("+2"));
+    await tap(sender, view.container.firstElementChild ?? view.container);
+
+    expect(sender.names()).toStrictEqual(["a_tapped", "group_tapped", "group_tapped", "group_tapped"]);
+  });
+
+  it("posts nothing for a tap on a group that declares no tap and a child that declares none", async () => {
+    const { sender } = setup(doc(group({ children: [avatar("a", [])] })));
+
+    fireEvent.click(screen.getByRole("img", { name: "a" }));
+    await settle();
+
+    expect(sender.sent).toHaveLength(0);
+  });
+});

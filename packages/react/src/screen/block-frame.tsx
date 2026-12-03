@@ -23,8 +23,8 @@ export type BlockFrameProps = StateAttributes &
   readonly style: CSSProperties;
   /** The part's tooltip; in the blueprint, the block's type and id (`text · title`). */
   readonly title: string | undefined;
-  /** Button, check box, search bar or switch semantics of the frame (a progress bar role stays on its bar). */
-  readonly role: "button" | "checkbox" | "searchbox" | "switch" | undefined;
+  /** Button, check box, search bar, switch, image (an `avatar`) or group (an `avatar_group`) semantics of the frame (a progress bar role stays on its bar). */
+  readonly role: "button" | "checkbox" | "searchbox" | "switch" | "img" | "group" | undefined;
   readonly "aria-disabled": true | undefined;
   readonly "aria-checked": "true" | "false" | "mixed" | undefined;
   readonly "aria-label": string | undefined;

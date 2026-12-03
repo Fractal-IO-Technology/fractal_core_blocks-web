@@ -3,7 +3,7 @@
  * `data` as iOS decodes it, where one key of the wrong JSON type empties the whole block.
  */
 import { describe, expect, it } from "vitest";
-import { dataOf } from "../src/domain/block-data.ts";
+import { dataOf, rootBlockProblem } from "../src/domain/block-data.ts";
 
 const text = (value: unknown) => ({ type: "text", data: { text: value } });
 
@@ -79,5 +79,28 @@ describe("dataOf", () => {
     const invalid = { spacing: "wide" };
     const first = dataOf({ type: "column", data: invalid })?.data;
     expect(dataOf({ type: "column", data: invalid })?.data).toBe(first);
+  });
+});
+
+describe("dataOf for avatar and avatar_group (odd/tasks/avatar-block.md S15)", () => {
+  it("keeps the data of an avatar with a key of the wrong type: the key counts as absent, the block does not empty", () => {
+    const data = { control_size: 40, is_verified: "true", initials: "OR" };
+    expect(dataOf({ type: "avatar", data })?.data).toBe(data);
+  });
+
+  it("keeps the data of an avatar_group with a key of the wrong type", () => {
+    const data = { max_avatars: "3", children: [] };
+    expect(dataOf({ type: "avatar_group", data })?.data).toBe(data);
+  });
+});
+
+describe("rootBlockProblem for avatar and avatar_group (S15)", () => {
+  it("does not refuse an avatar or an avatar_group as a screen's root for a key of the wrong type or outside its enumeration", () => {
+    expect(rootBlockProblem({ type: "avatar", data: { control_size: 40, shape: "capsule", initials: null } })).toBeUndefined();
+    expect(rootBlockProblem({ type: "avatar_group", data: { control_size: "lg", max_avatars: "3", children: "x" } })).toBeUndefined();
+  });
+
+  it("still refuses another block for the same", () => {
+    expect(rootBlockProblem({ type: "column", data: { spacing: "wide" } })).toMatch(/spacing/);
   });
 });

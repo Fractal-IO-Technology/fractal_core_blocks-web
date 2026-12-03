@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { num, obj, str } from "../src/domain/values.ts";
+import { num, obj, str, url } from "../src/domain/values.ts";
 
 describe("value readers", () => {
   it("str reads a non-empty string", () => {
@@ -22,5 +22,14 @@ describe("value readers", () => {
     expect(obj(null)).toBeUndefined();
     expect(obj([1])).toBeUndefined();
     expect(obj("x")).toBeUndefined();
+  });
+
+  it("url reads a string that parses as an absolute URL", () => {
+    expect(url("https://example.com/a.png")).toBe("https://example.com/a.png");
+    expect(url("data:image/png;base64,AAAA")).toBe("data:image/png;base64,AAAA");
+    expect(url("/relative/a.png")).toBeUndefined();
+    expect(url("not a url")).toBeUndefined();
+    expect(url("")).toBeUndefined();
+    expect(url(3)).toBeUndefined();
   });
 });

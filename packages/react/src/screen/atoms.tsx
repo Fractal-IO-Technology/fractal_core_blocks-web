@@ -20,6 +20,7 @@ export function BoxAtom({ part, children }: { readonly part: BoxPart; readonly c
       aria-disabled={part.ariaDisabled}
       aria-checked={part.ariaChecked}
       aria-label={part.ariaLabel}
+      aria-hidden={part.ariaHidden}
       // A stat_progress_track bar (S34 D10): range 0–100, the clamped value, its value text.
       aria-valuemin={part.ariaValue?.min}
       aria-valuemax={part.ariaValue?.max}
@@ -69,9 +70,21 @@ export function TextAtom({ part }: { readonly part: TextPart }): ReactElement {
 
 /**
  * An image part: an `img` placed by its style, named by its label (`alt`) unless hidden. A repeated
- * picture is a CSS background box instead, `role="img"` with its label, else hidden.
+ * picture is a CSS background box instead, `role="img"` with its label, else hidden. Hook-free, so a
+ * Server Components host can render it; `onLoad`, `onError` and `imgRef` are plain props for the client
+ * module that follows a picture's load (`picture.tsx`).
  */
-export function ImageAtom({ part }: { readonly part: ImagePart }): ReactElement {
+export function ImageAtom({
+  part,
+  onLoad,
+  onError,
+  imgRef,
+}: {
+  readonly part: ImagePart;
+  readonly onLoad?: () => void;
+  readonly onError?: () => void;
+  readonly imgRef?: (img: HTMLImageElement | null) => void;
+}): ReactElement {
   if (part.background === true) {
     return part.hidden !== true && part.label !== undefined ? <div role="img" aria-label={part.label} style={part.style} /> : <div aria-hidden style={part.style} />;
   }
@@ -83,6 +96,9 @@ export function ImageAtom({ part }: { readonly part: ImagePart }): ReactElement 
       aria-hidden={part.hidden === true ? true : undefined}
       referrerPolicy="no-referrer"
       draggable={false}
+      onLoad={onLoad}
+      onError={onError}
+      ref={imgRef}
       style={part.style}
     />
   );
@@ -90,8 +106,8 @@ export function ImageAtom({ part }: { readonly part: ImagePart }): ReactElement 
 
 /** An icon part, drawn by the screen's icon provider with the part's fields. */
 export function IconAtom({ part, icons: Icon }: { readonly part: IconPart; readonly icons: IconProvider }): ReactElement {
-  const { name, size, color, weight, rotation, label } = part;
-  return <Icon name={name} size={size} color={color} weight={weight} rotation={rotation} {...(label === undefined ? {} : { label })} />;
+  const { name, size, color, weight, rotation, label, fallback, fill } = part;
+  return <Icon name={name} size={size} color={color} weight={weight} rotation={rotation} {...(label === undefined ? {} : { label })} {...(fallback === undefined ? {} : { fallback })} {...(fill === undefined ? {} : { fill })} />;
 }
 
 /**
