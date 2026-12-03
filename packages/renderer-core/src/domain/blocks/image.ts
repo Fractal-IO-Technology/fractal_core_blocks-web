@@ -7,7 +7,7 @@ import { sizing } from "../layout/sizing.ts";
 import { percent } from "../layout/units.ts";
 import type { BoxPart, ImagePart, RenderPart, Style } from "../render-tree.ts";
 import { alignmentOf, cssBlendMode, cssColor } from "../style.ts";
-import { num, obj, str } from "../values.ts";
+import { num, obj, str, url } from "../values.ts";
 
 /**
  * Contract 2.0 `image`, following Flutter `Image.network` / `RenderImage`: constraints =
@@ -79,25 +79,10 @@ interface Semantics {
   readonly hidden?: true;
 }
 
-/**
- * The WHATWG `URL` constructor, which every runtime the renderer targets has (browsers, Node, Deno,
- * Bun). The core compiles without the DOM and Node type libraries, so it declares only what it uses.
- */
-declare const URL: new (url: string) => unknown;
-
 /** `image_url` when it parses as an absolute URL. */
-function imageUrl(data: Data): string | undefined {
-  const url = str(data.image_url);
-  if (url === undefined) return undefined;
-  try {
-    new URL(url);
-    return url;
-  } catch {
-    return undefined;
-  }
-}
+const imageUrl = (data: Data): string | undefined => url(data.image_url);
 
-type BoxFit = "fill" | "contain" | "cover" | "fit_width" | "fit_height" | "none" | "scale_down";
+export type BoxFit = "fill" | "contain" | "cover" | "fit_width" | "fit_height" | "none" | "scale_down";
 const BOX_FITS: readonly string[] = ["fill", "contain", "cover", "fit_width", "fit_height", "none", "scale_down"];
 
 /** Flutter `fit`; absent, the 1.x `content_mode` alias (`fill` = cover, `fit` = contain), else `scale_down`. */
@@ -127,7 +112,7 @@ const BACKGROUND_REPEAT: Readonly<Partial<Record<string, string>>> = { repeat: "
  * computed: the full width (height) of the layer, the other side in ratio, offset by the alignment
  * (`top: y%` then `translateY(-y%)`); the other fits are `object-fit`. `repeat` paints a background.
  */
-function pictureCss(fit: BoxFit, x: number, y: number, repeat: string | undefined, pixelated: boolean): Style {
+export function pictureCss(fit: BoxFit, x: number, y: number, repeat: string | undefined, pixelated: boolean): Style {
   const rendering: Style = pixelated ? { imageRendering: "pixelated" } : {};
   if (repeat !== undefined) {
     return {
