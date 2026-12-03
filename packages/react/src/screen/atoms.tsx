@@ -78,6 +78,10 @@ export function ImageAtom({ part, onLoad, onError }: { readonly part: ImagePart;
   // The `src` that failed: a part with `dropOnError` draws nothing for it, a new `src` tries again.
   const [failed, setFailed] = useState<string | undefined>(undefined);
   if (part.dropOnError === true && failed === part.src) return null;
+  const fail = (): void => {
+    if (part.dropOnError === true) setFailed(part.src);
+    onError?.();
+  };
   if (part.background === true) {
     return part.hidden !== true && part.label !== undefined ? <div role="img" aria-label={part.label} style={part.style} /> : <div aria-hidden style={part.style} />;
   }
@@ -90,12 +94,18 @@ export function ImageAtom({ part, onLoad, onError }: { readonly part: ImagePart;
       referrerPolicy="no-referrer"
       draggable={false}
       onLoad={onLoad}
-      onError={() => {
-        if (part.dropOnError === true) setFailed(part.src);
-        onError?.();
-      }}
-      // A picture that finished loading before the markup was hydrated sends no load event.
-      ref={onLoad === undefined ? undefined : (img) => (img !== null && img.complete && img.naturalWidth > 0 ? onLoad() : undefined)}
+      onError={fail}
+      // A picture the browser finished before the markup was hydrated (a server-rendered page) sends
+      // no event: a complete one with pixels has loaded, a complete one without has failed.
+      ref={
+        onLoad === undefined && part.dropOnError !== true
+          ? undefined
+          : (img) => {
+              if (img === null || !img.complete) return;
+              if (img.naturalWidth > 0) onLoad?.();
+              else fail();
+            }
+      }
       style={part.style}
     />
   );

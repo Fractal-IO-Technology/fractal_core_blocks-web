@@ -1,12 +1,37 @@
 import { fireEvent, render } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { FractalScreen } from "../../src/index.ts";
 
 const column = (...children: unknown[]) => ({ type: "column", data: { alignment: "start", spacing: 8, children } });
 const avatar = (data: Record<string, unknown> = {}) => ({ type: "avatar", data });
 
+/** A picture the browser finished before React saw it (a server-rendered page): `complete` with this natural width, no event. */
+function finishedBeforeHydration(naturalWidth: number): void {
+  Object.defineProperty(HTMLImageElement.prototype, "complete", { configurable: true, get: () => true });
+  Object.defineProperty(HTMLImageElement.prototype, "naturalWidth", { configurable: true, get: () => naturalWidth });
+}
+
+afterEach(() => {
+  Reflect.deleteProperty(HTMLImageElement.prototype, "complete");
+  Reflect.deleteProperty(HTMLImageElement.prototype, "naturalWidth");
+});
+
 describe("FractalScreen: avatar", () => {
+  it("treats a picture that failed before hydration as an error: no picture, the initials and the badge fill (S4, S16b, S16f)", () => {
+    finishedBeforeHydration(0);
+    const { container } = render(<FractalScreen block={avatar({ image_url: "https://example.com/a.png", badge_image_url: "https://example.com/logo.png", initials: "OR" })} />);
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+    expect(container.textContent).toBe("OR");
+  });
+
+  it("treats a picture that loaded before hydration as loaded: only the picture shows (S16b)", () => {
+    finishedBeforeHydration(40);
+    const { container } = render(<FractalScreen block={avatar({ image_url: "https://example.com/a.png", initials: "OR" })} />);
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(container.textContent).toBe("");
+  });
+
   it("draws one named image: the frame is an img with the label, and the initials are hidden from assistive technology", () => {
     const { container } = render(<FractalScreen block={avatar({ initials: "OR", semantic_label: "Olivia Rhye", status: "online" })} />);
     const frame = container.querySelector("[role=img]");
