@@ -33,7 +33,7 @@ Each strategy answers its own layout questions (`fill`, `fixedMain`, `hasNoBasel
 
 ## Drawing a screen in React
 
-`FractalScreen` draws a screen's root block JSON as the Fractal composer's preview does, from small presentational atoms (`BoxAtom`, `TextAtom`, `ImageAtom`, `IconAtom`, and each slot drawn as its block). It is hook-free, so it renders on the server too.
+`FractalScreen` draws a screen's root block JSON as the Fractal composer's preview does, from small presentational atoms (`BoxAtom`, `TextAtom`, `ImageAtom`, `IconAtom`, and each slot drawn as its block). It is hook-free, so it renders on the server too, in a React Server Components host as well: the only state it keeps is an `avatar` picture's load (`screen/picture.tsx`), and every module of the package that calls a hook (that one, `FractalActionScreen` and its dropdown menu) starts with `"use client"`, which a test enforces.
 
 ```tsx
 import { FRACTAL_STYLES, FractalScreen } from "@fractalio/react";

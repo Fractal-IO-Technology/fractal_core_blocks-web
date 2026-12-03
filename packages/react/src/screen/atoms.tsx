@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import type { BoxPart, IconPart, ImagePart, TextPart } from "@fractalio/renderer-core";
 import type { IconProvider } from "../icon-provider.ts";
@@ -71,17 +70,21 @@ export function TextAtom({ part }: { readonly part: TextPart }): ReactElement {
 
 /**
  * An image part: an `img` placed by its style, named by its label (`alt`) unless hidden. A repeated
- * picture is a CSS background box instead, `role="img"` with its label, else hidden. `onLoad` and
- * `onError` report whether the picture is there (an avatar's picture host).
+ * picture is a CSS background box instead, `role="img"` with its label, else hidden. Hook-free, so a
+ * Server Components host can render it; `onLoad`, `onError` and `imgRef` are plain props for the client
+ * module that follows a picture's load (`picture.tsx`).
  */
-export function ImageAtom({ part, onLoad, onError }: { readonly part: ImagePart; readonly onLoad?: () => void; readonly onError?: () => void }): ReactElement | null {
-  // The `src` that failed: a part with `dropOnError` draws nothing for it, a new `src` tries again.
-  const [failed, setFailed] = useState<string | undefined>(undefined);
-  if (part.dropOnError === true && failed === part.src) return null;
-  const fail = (): void => {
-    if (part.dropOnError === true) setFailed(part.src);
-    onError?.();
-  };
+export function ImageAtom({
+  part,
+  onLoad,
+  onError,
+  imgRef,
+}: {
+  readonly part: ImagePart;
+  readonly onLoad?: () => void;
+  readonly onError?: () => void;
+  readonly imgRef?: (img: HTMLImageElement | null) => void;
+}): ReactElement {
   if (part.background === true) {
     return part.hidden !== true && part.label !== undefined ? <div role="img" aria-label={part.label} style={part.style} /> : <div aria-hidden style={part.style} />;
   }
@@ -94,18 +97,8 @@ export function ImageAtom({ part, onLoad, onError }: { readonly part: ImagePart;
       referrerPolicy="no-referrer"
       draggable={false}
       onLoad={onLoad}
-      onError={fail}
-      // A picture the browser finished before the markup was hydrated (a server-rendered page) sends
-      // no event: a complete one with pixels has loaded, a complete one without has failed.
-      ref={
-        onLoad === undefined && part.dropOnError !== true
-          ? undefined
-          : (img) => {
-              if (img === null || !img.complete) return;
-              if (img.naturalWidth > 0) onLoad?.();
-              else fail();
-            }
-      }
+      onError={onError}
+      ref={imgRef}
       style={part.style}
     />
   );

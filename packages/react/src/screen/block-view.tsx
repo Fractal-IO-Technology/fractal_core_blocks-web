@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { ReactNode } from "react";
 import { blueprintPart, renderBlock } from "@fractalio/renderer-core";
 import type { BlockRegistry, BoxPart, PreviewAppearance, RenderContext, RenderPart } from "@fractalio/renderer-core";
@@ -8,6 +7,7 @@ import type { BlockFrameInfo, BlockFrameProps, RenderBlockFrame } from "./block-
 import { blockIdOf, blockTypeOf, formatBlockPath, slotBlock } from "./block-path.ts";
 import type { BlockPath } from "./block-path.ts";
 import { SearchField } from "./input-atoms.tsx";
+import { FailableImage, PictureHost } from "./picture.tsx";
 import type { ScreenInteraction } from "./screen-interaction.ts";
 import { frameStateAttributes } from "./state-attributes.ts";
 
@@ -107,7 +107,7 @@ function PartView({ part, block, path, settings }: PartViewProps): ReactNode {
       return <TextAtom part={part} />;
     }
     case "image":
-      return <ImageAtom part={part} />;
+      return part.dropOnError === true ? <FailableImage part={part} /> : <ImageAtom part={part} />;
     case "icon":
       return <IconAtom part={part} icons={settings.icons} />;
     case "slot": {
@@ -119,28 +119,14 @@ function PartView({ part, block, path, settings }: PartViewProps): ReactNode {
 }
 
 /**
- * An avatar's content layer with a picture (`pictureHost`): the initials or the glyph show until the
- * picture's load event, then only the picture, so its transparent pixels show the fill; a picture
- * that fails keeps them. The load state is the loaded `src`, so a new picture starts over; markup
- * drawn without it (server rendering) keeps the initials.
+ * An avatar's content layer with a picture (`pictureHost`): the parts before the picture (the initials
+ * or the glyph) and after it are drawn here, the load state in `PictureHost`, a client module.
  */
 function PictureHostView({ part, block, path, settings }: PartViewProps & { readonly part: BoxPart }): ReactNode {
-  const [loaded, setLoaded] = useState<string | undefined>(undefined);
-  const pictureIndex = part.children.findIndex((child) => child.kind === "image");
-  const picture = part.children[pictureIndex];
-  const replaced = picture?.kind === "image" && loaded === picture.src ? pictureIndex : 0;
-  return (
-    <BoxAtom part={part}>
-      {part.children.map((child, index) =>
-        index < replaced ? null : (
-          <PictureHostChild key={partKey(child, index, path)} child={child} block={block} path={path} settings={settings} onPicture={child === picture && child.kind === "image" ? { load: () => setLoaded(child.src), fail: () => setLoaded(undefined) } : undefined} />
-        ),
-      )}
-    </BoxAtom>
-  );
-}
-
-function PictureHostChild({ child, block, path, settings, onPicture }: Omit<PartViewProps, "part"> & { readonly child: RenderPart; readonly onPicture: { readonly load: () => void; readonly fail: () => void } | undefined }): ReactNode {
-  if (onPicture !== undefined && child.kind === "image") return <ImageAtom part={child} onLoad={onPicture.load} onError={onPicture.fail} />;
-  return <PartView part={child} block={block} path={path} settings={settings} />;
+  const at = part.children.findIndex((child) => child.kind === "image");
+  const picture = part.children[at];
+  const parts = (from: number, to: number): ReactNode[] =>
+    part.children.slice(from, to).map((child, offset) => <PartView key={partKey(child, from + offset, path)} part={child} block={block} path={path} settings={settings} />);
+  if (picture?.kind !== "image") return <BoxAtom part={part}>{parts(0, part.children.length)}</BoxAtom>;
+  return <PictureHost part={part} picture={picture} before={parts(0, at)} after={parts(at + 1, part.children.length)} />;
 }
