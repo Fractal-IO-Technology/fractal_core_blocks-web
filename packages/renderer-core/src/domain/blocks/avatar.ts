@@ -14,7 +14,8 @@ import type { AvatarContent, AvatarIndicator, AvatarView } from "./avatar-view.t
  * Three boxes: the frame is the block's layout box, a square of its side (exact when loose, forced
  * by a tight parent, never greedy); the shape is a centered square of the frame's shorter side that
  * carries the rings and the indicator; the content is the shape inset by the border, clipping the
- * fill, the initials or glyph, the picture over them and the 0.5 inner line over the picture.
+ * fill, the initials or glyph, the picture and the 0.5 inner line over the picture. A loaded picture
+ * replaces the initials or glyph (`pictureHost`), whose transparent pixels show the fill.
  * Everything drawn inside the frame is hidden from assistive technology: the frame is one image
  * named by `semantic_label`, a button with an `on_tap`. The picture never sizes anything; while it
  * loads, and when it fails, the initials or the glyph show. An `avatar_group` gives each of its
@@ -64,13 +65,13 @@ function semantics({ tappable, label }: AvatarView): Pick<BoxPart, "role" | "ari
   return label === undefined ? {} : { role: "img", ...name };
 }
 
-/** The border ring, then the ring of the group outside it, as one `box-shadow`; none draws no key. */
+/**
+ * The one ring of the avatar as a `box-shadow`: the group's 1.5 ring inside a group, which replaces
+ * the border ring (the border inset stays), else the border ring; none draws no key.
+ */
 function ringShadow(view: AvatarView): Pick<Style, "boxShadow"> {
-  const rings = [
-    ...(view.showBorder && BORDER_RING !== undefined ? [`0 0 0 1px ${BORDER_RING}`] : []),
-    ...(view.groupRing === undefined ? [] : [`0 0 0 ${(view.showBorder ? 1 : 0) + RING_WIDTH}px ${view.groupRing}`]),
-  ];
-  return rings.length === 0 ? {} : { boxShadow: rings.join(", ") };
+  if (view.groupRing !== undefined) return { boxShadow: `0 0 0 ${RING_WIDTH}px ${view.groupRing}` };
+  return view.showBorder && BORDER_RING !== undefined ? { boxShadow: `0 0 0 1px ${BORDER_RING}` } : {};
 }
 
 /** The content box: the fill, the initials or glyph, the picture over them, the inner line over the picture. */
@@ -93,7 +94,8 @@ function content(view: AvatarView, readable: boolean): BoxPart {
     },
     parts,
   );
-  return readable ? layer : { ...layer, ariaHidden: true };
+  const host = view.picture === undefined ? layer : { ...layer, pictureHost: true as const };
+  return readable ? host : { ...host, ariaHidden: true };
 }
 
 /** The initials (semi bold, one line, centered) or the glyph (the icon provider draws `person` for a name it does not know). */
@@ -111,9 +113,9 @@ function glyph(shown: Extract<AvatarContent, { kind: "glyph" }>, size: number): 
   return shown.name === PLACEHOLDER_GLYPH ? part : { ...part, fallback: PLACEHOLDER_GLYPH };
 }
 
-/** A picture covering its box, centered, hidden from assistive technology (the frame is named, not the picture). */
+/** A picture covering its box, centered, hidden from assistive technology (the frame is named, not the picture), not drawn when it fails. */
 function picture(src: string): ImagePart {
-  return { kind: "image", src, style: pictureCss("cover", 0.5, 0.5, undefined, false), hidden: true };
+  return { kind: "image", src, style: pictureCss("cover", 0.5, 0.5, undefined, false), hidden: true, dropOnError: true };
 }
 
 /** A disc `side` wide at the bottom end corner, `outset` past the frame (the bottom-left corner in a right-to-left layout). */
@@ -131,9 +133,11 @@ function indicatorBox({ metrics, ring: surface, ringWidth }: AvatarView, shown: 
       return box({ ...corner(0, metrics.statusDot), ...ring(RING_WIDTH, surface), backgroundColor: shown.color });
     case "verified": {
       const side = metrics.verifiedTick;
-      // The web has no seal symbol: a blue disc with a white check stands for `checkmark.seal.fill`.
+      // The seal (`checkmark.seal.fill`, drawn filled and stroked in the blue) with a white check over it.
+      const seal: IconPart = { ...icon({ system_name: "checkmark.seal.fill", icon_size: side }, { color: shown.color }), fill: shown.color };
       const check = icon({ system_name: "checkmark", font_weight: "bold", icon_size: Math.round(side * 60) / 100 }, { color: WHITE });
-      return box({ ...corner(shown.outset, side), display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: shown.color }, [check]);
+      const over = box({ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }, [check]);
+      return box({ ...corner(shown.outset, side), display: "flex" }, [seal, over]);
     }
     case "badge":
       return box({ ...corner(2, metrics.badge), ...ring(ringWidth, surface), overflow: "hidden", backgroundColor: shown.color }, shown.picture === undefined ? [] : [picture(shown.picture)]);

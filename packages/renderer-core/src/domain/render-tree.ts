@@ -129,6 +129,12 @@ export interface BoxPart {
   /** An `image` color layer (Flutter `Image.color` + `colorBlendMode`): paint only, so a blueprint drops it. */
   readonly imageTint?: true;
   /**
+   * An `avatar`'s content layer with a picture: its first `image` child replaces the children before
+   * it (the initials or the glyph) once it has loaded, so one content shows. A renderer without a
+   * load state draws all of them, the picture over the rest. A failed picture keeps the rest.
+   */
+  readonly pictureHost?: true;
+  /**
    * A button's state layer (Flutter `ButtonStyle.overlayColor`, pressed): drawn transparent
    * (`opacity: 0`) and shown only while the enclosing `pressable` box is pressed. Paint only, so a
    * blueprint drops it.
@@ -263,6 +269,8 @@ export interface ImagePart {
   readonly label?: string;
   readonly hidden?: true;
   readonly background?: true;
+  /** A picture that fails to load is not drawn at all, so no platform broken-image mark shows (an `avatar`'s picture and badge). */
+  readonly dropOnError?: true;
   /** Flutter `scale` other than 1: the picture's intrinsic size is its pixels divided by it (a density descriptor). */
   readonly scale?: number;
 }
@@ -282,6 +290,8 @@ export interface IconPart {
   readonly label?: string;
   /** The name to draw when the icon provider does not know `name` (an `avatar`'s `person`). */
   readonly fallback?: string;
+  /** The glyph's fill (the `avatar` verified seal): paint only, so a blueprint drops it. */
+  readonly fill?: string;
 }
 
 /** Where a nested block is rendered, and the context it is laid out in. */

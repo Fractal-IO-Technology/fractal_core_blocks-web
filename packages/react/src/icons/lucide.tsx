@@ -27,7 +27,7 @@ function strokeFor(weight: number): number {
  * box and draws nothing, so the layout stays the same, or draws the part's `fallback` glyph. Its markup matches the Fractal composer's
  * preview (`SfSymbol`) for the same props.
  */
-export function LucideIcons({ name, size, color, weight, rotation, label, fallback }: IconProps): ReactElement {
+export function LucideIcons({ name, size, color, weight, rotation, label, fallback, fill }: IconProps): ReactElement {
   // An empty or unknown name keeps the box and draws nothing (Flutter `Icon` with no glyph), unless
   // the part names a `fallback` for a symbol this map lacks (an `avatar`'s `person`).
   const Icon = name === "" ? undefined : (lookup(name) ?? (fallback === undefined ? undefined : lookup(fallback)));
@@ -43,7 +43,7 @@ export function LucideIcons({ name, size, color, weight, rotation, label, fallba
   const a11y = label === undefined || label === "" ? { "aria-hidden": true } : { role: "img", "aria-label": label };
   if (Icon !== undefined) {
     // The glyph comes from static modules, so `createElement` does not create a component per render.
-    return createElement(Icon, { ...a11y, width: size, height: size, strokeWidth: strokeFor(weight), style });
+    return createElement(Icon, { ...a11y, width: size, height: size, strokeWidth: strokeFor(weight), ...(fill === undefined ? {} : { fill }), style });
   }
   return <span {...a11y} style={{ ...style, display: "inline-block" }} />;
 }

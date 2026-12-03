@@ -95,6 +95,17 @@ describe("avatar: what it shows (S4)", () => {
     });
   });
 
+  it("lets a loaded picture replace the fallback: the content layer is the picture host, only with a picture (S16b)", () => {
+    expect(contentOf(render("avatar", { image_url: "https://example.com/a.png", initials: "OR" })).pictureHost).toBe(true);
+    expect(contentOf(render("avatar", { image_url: "not a url", initials: "OR" }))).not.toHaveProperty("pictureHost");
+    expect(contentOf(render("avatar", { initials: "OR" }))).not.toHaveProperty("pictureHost");
+  });
+
+  it("marks its pictures to be dropped when they fail, so no broken image shows (S4, S7)", () => {
+    expect(pictureOf(render("avatar", { image_url: "https://example.com/a.png" }))).toMatchObject({ dropOnError: true });
+    expect(indicatorOf(render("avatar", { badge_image_url: "https://example.com/logo.png" }))?.children[0]).toMatchObject({ kind: "image", dropOnError: true });
+  });
+
   it("draws no picture for a url that is empty or does not parse (the next content shows)", () => {
     for (const image_url of ["", "not a url", 3]) expect(pictureOf(render("avatar", { image_url, initials: "OR" }))).toBeUndefined();
   });
@@ -156,11 +167,15 @@ describe("avatar: indicators (S7)", () => {
     expect(indicatorOf(render("avatar", { status: "online", control_size: "2xl" }))?.style).toMatchObject({ width: 16, height: 16 });
   });
 
-  it("draws the verified tick flush, out by 1 on xs, as a blue seal with a white check, with no ring", () => {
+  it("draws the verified tick flush, out by 1 on xs, as the seal symbol filled blue with a white check over it, with no disc and no ring (S16c)", () => {
     const tick = indicatorOf(render("avatar", { is_verified: true }));
-    expect(tick?.style).toMatchObject({ insetInlineEnd: 0, insetBlockEnd: 0, width: 14, height: 14, backgroundColor: "rgb(43, 127, 255)" });
+    expect(tick?.style).toMatchObject({ insetInlineEnd: 0, insetBlockEnd: 0, width: 14, height: 14 });
+    expect(tick?.style.backgroundColor).toBeUndefined();
     expect(tick?.style.boxShadow).toBeUndefined();
-    expect(tick?.children[0]).toMatchObject({ kind: "icon", name: "checkmark", color: "rgb(255, 255, 255)" });
+    expect(tick?.children[0]).toMatchObject({ kind: "icon", name: "checkmark.seal.fill", size: 14, color: "rgb(43, 127, 255)", fill: "rgb(43, 127, 255)" });
+    const check = (tick?.children[1] as BoxPart | undefined)?.children[0];
+    expect(check).toMatchObject({ kind: "icon", name: "checkmark", color: "rgb(255, 255, 255)" });
+    expect(check).not.toHaveProperty("fill");
     expect(indicatorOf(render("avatar", { is_verified: true, control_size: "xs" }))?.style).toMatchObject({ insetInlineEnd: -1, insetBlockEnd: -1, width: 10, height: 10 });
   });
 
@@ -179,7 +194,7 @@ describe("avatar: indicators (S7)", () => {
   it("draws one indicator: status wins over is_verified, which wins over the badge", () => {
     const all = { badge_image_url: "https://example.com/logo.png", is_verified: true, status: "online" };
     expect(indicatorOf(render("avatar", all))?.style.backgroundColor).toBe("rgb(0, 201, 80)");
-    expect(indicatorOf(render("avatar", { ...all, status: undefined }))?.style.backgroundColor).toBe("rgb(43, 127, 255)");
+    expect(indicatorOf(render("avatar", { ...all, status: undefined }))?.children[0]).toMatchObject({ name: "checkmark.seal.fill" });
     expect(indicatorOf(render("avatar", { ...all, status: undefined, is_verified: false }))?.style.backgroundColor).toBe("rgb(249, 245, 255)");
     expect(shapeOf(render("avatar", all)).children).toHaveLength(2);
   });
@@ -354,10 +369,13 @@ describe("avatar_group: its avatars (S9)", () => {
     expect(indicatorOf(part)?.style).toMatchObject({ width: 8, backgroundColor: "rgb(0, 201, 80)" });
   });
 
-  it("rings every avatar of the group just outside its frame, and the border ring stays inside that ring", () => {
+  it("rings every avatar of the group just outside its frame, and the group's ring replaces the border ring, the border inset staying (S16d)", () => {
     const ring = { axis: "h", hugW: true, hugH: true, avatarGroup: { size: "md", ring: WHITE } } as const;
     expect(shapeOf(renderBlock({ type: "avatar", data: {} }, ring, defaultRegistry) as BoxPart).style.boxShadow).toBe(`0 0 0 1.5px ${WHITE}`);
-    expect(shapeOf(renderBlock({ type: "avatar", data: { show_border: true } }, ring, defaultRegistry) as BoxPart).style.boxShadow).toBe(`0 0 0 1px rgba(0, 0, 0, 0.1), 0 0 0 2.5px ${WHITE}`);
+    const bordered = renderBlock({ type: "avatar", data: { show_border: true } }, ring, defaultRegistry) as BoxPart;
+    expect(shapeOf(bordered).style.boxShadow).toBe(`0 0 0 1.5px ${WHITE}`);
+    expect(contentOf(bordered).style.inset).toBe(1);
+    expect(shapeOf(render("avatar", { show_border: true })).style.boxShadow).toBe("0 0 0 1px rgba(0, 0, 0, 0.1)");
     expect(shapeOf(render("avatar")).style.boxShadow).toBeUndefined();
   });
 

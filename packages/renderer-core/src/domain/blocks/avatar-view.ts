@@ -97,7 +97,7 @@ export interface AvatarView {
   /** The ring around the indicator: the surface behind the avatar. */
   readonly ring: string;
   readonly ringWidth: number;
-  /** The ring around the avatar's frame when it is in an `avatar_group`. */
+  /** The ring around the avatar's frame when it is in an `avatar_group`: the avatar's only ring, in place of its border ring. */
   readonly groupRing: string | undefined;
   /** `semantic_label`, else absent. */
   readonly label: string | undefined;

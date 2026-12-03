@@ -1,4 +1,5 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { FractalScreen } from "../../src/index.ts";
 
@@ -32,6 +33,47 @@ describe("FractalScreen: avatar", () => {
     expect(picture?.getAttribute("alt")).toBe("");
     expect(picture?.getAttribute("aria-hidden")).toBe("true");
     expect(picture?.style.objectFit).toBe("cover");
+  });
+
+  it("shows the initials until the picture loads, then only the picture, and keeps them when it fails (S16b)", () => {
+    const block = avatar({ image_url: "https://example.com/a.png", initials: "OR" });
+    const { container } = render(<FractalScreen block={block} />);
+    expect(container.textContent).toBe("OR");
+    fireEvent.load(container.querySelector("img") as HTMLImageElement);
+    expect(container.textContent).toBe("");
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    fireEvent.error(container.querySelector("img") as HTMLImageElement);
+    expect(container.textContent).toBe("OR");
+  });
+
+  it("draws nothing for a picture that fails, no broken image: the initials, or the badge's fill (S4, S7)", () => {
+    const { container } = render(<FractalScreen block={avatar({ image_url: "https://example.com/a.png", badge_image_url: "https://example.com/logo.png", initials: "OR" })} />);
+    expect(container.querySelectorAll("img")).toHaveLength(2);
+    for (const img of [...container.querySelectorAll("img")]) fireEvent.error(img);
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+    expect(container.textContent).toBe("OR");
+  });
+
+  it("replaces the placeholder glyph too, and draws the initials in static markup (no load state)", () => {
+    const { container } = render(<FractalScreen block={avatar({ image_url: "https://example.com/a.png" })} />);
+    expect(container.querySelector("svg")).not.toBeNull();
+    fireEvent.load(container.querySelector("img") as HTMLImageElement);
+    expect(container.querySelector("svg")).toBeNull();
+    expect(renderToStaticMarkup(<FractalScreen block={avatar({ image_url: "https://example.com/a.png", initials: "OR" })} />)).toContain("OR");
+  });
+
+  it("starts over when the picture changes", () => {
+    const { container, rerender } = render(<FractalScreen block={avatar({ image_url: "https://example.com/a.png", initials: "OR" })} />);
+    fireEvent.load(container.querySelector("img") as HTMLImageElement);
+    rerender(<FractalScreen block={avatar({ image_url: "https://example.com/b.png", initials: "OR" })} />);
+    expect(container.textContent).toBe("OR");
+  });
+
+  it("draws the verified tick as a filled seal with a white check (S16c)", () => {
+    const { container } = render(<FractalScreen block={avatar({ is_verified: true, initials: "OR" })} />);
+    const seal = container.querySelector("svg.lucide-badge-check");
+    expect(seal?.getAttribute("fill")).toBe("rgb(43, 127, 255)");
+    expect(container.querySelector("svg.lucide-check")?.getAttribute("fill")).toBe("none");
   });
 
   it("draws the placeholder glyph, and person for a name the icon provider does not know", () => {

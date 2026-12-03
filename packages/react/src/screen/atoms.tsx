@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import type { BoxPart, IconPart, ImagePart, TextPart } from "@fractalio/renderer-core";
 import type { IconProvider } from "../icon-provider.ts";
@@ -70,9 +71,13 @@ export function TextAtom({ part }: { readonly part: TextPart }): ReactElement {
 
 /**
  * An image part: an `img` placed by its style, named by its label (`alt`) unless hidden. A repeated
- * picture is a CSS background box instead, `role="img"` with its label, else hidden.
+ * picture is a CSS background box instead, `role="img"` with its label, else hidden. `onLoad` and
+ * `onError` report whether the picture is there (an avatar's picture host).
  */
-export function ImageAtom({ part }: { readonly part: ImagePart }): ReactElement {
+export function ImageAtom({ part, onLoad, onError }: { readonly part: ImagePart; readonly onLoad?: () => void; readonly onError?: () => void }): ReactElement | null {
+  // The `src` that failed: a part with `dropOnError` draws nothing for it, a new `src` tries again.
+  const [failed, setFailed] = useState<string | undefined>(undefined);
+  if (part.dropOnError === true && failed === part.src) return null;
   if (part.background === true) {
     return part.hidden !== true && part.label !== undefined ? <div role="img" aria-label={part.label} style={part.style} /> : <div aria-hidden style={part.style} />;
   }
@@ -84,6 +89,13 @@ export function ImageAtom({ part }: { readonly part: ImagePart }): ReactElement 
       aria-hidden={part.hidden === true ? true : undefined}
       referrerPolicy="no-referrer"
       draggable={false}
+      onLoad={onLoad}
+      onError={() => {
+        if (part.dropOnError === true) setFailed(part.src);
+        onError?.();
+      }}
+      // A picture that finished loading before the markup was hydrated sends no load event.
+      ref={onLoad === undefined ? undefined : (img) => (img !== null && img.complete && img.naturalWidth > 0 ? onLoad() : undefined)}
       style={part.style}
     />
   );
@@ -91,8 +103,8 @@ export function ImageAtom({ part }: { readonly part: ImagePart }): ReactElement 
 
 /** An icon part, drawn by the screen's icon provider with the part's fields. */
 export function IconAtom({ part, icons: Icon }: { readonly part: IconPart; readonly icons: IconProvider }): ReactElement {
-  const { name, size, color, weight, rotation, label, fallback } = part;
-  return <Icon name={name} size={size} color={color} weight={weight} rotation={rotation} {...(label === undefined ? {} : { label })} {...(fallback === undefined ? {} : { fallback })} />;
+  const { name, size, color, weight, rotation, label, fallback, fill } = part;
+  return <Icon name={name} size={size} color={color} weight={weight} rotation={rotation} {...(label === undefined ? {} : { label })} {...(fallback === undefined ? {} : { fallback })} {...(fill === undefined ? {} : { fill })} />;
 }
 
 /**
