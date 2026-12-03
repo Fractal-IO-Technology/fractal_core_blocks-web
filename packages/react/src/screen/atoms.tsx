@@ -20,6 +20,7 @@ export function BoxAtom({ part, children }: { readonly part: BoxPart; readonly c
       aria-disabled={part.ariaDisabled}
       aria-checked={part.ariaChecked}
       aria-label={part.ariaLabel}
+      aria-hidden={part.ariaHidden}
       // A stat_progress_track bar (S34 D10): range 0–100, the clamped value, its value text.
       aria-valuemin={part.ariaValue?.min}
       aria-valuemax={part.ariaValue?.max}
@@ -90,8 +91,8 @@ export function ImageAtom({ part }: { readonly part: ImagePart }): ReactElement 
 
 /** An icon part, drawn by the screen's icon provider with the part's fields. */
 export function IconAtom({ part, icons: Icon }: { readonly part: IconPart; readonly icons: IconProvider }): ReactElement {
-  const { name, size, color, weight, rotation, label } = part;
-  return <Icon name={name} size={size} color={color} weight={weight} rotation={rotation} {...(label === undefined ? {} : { label })} />;
+  const { name, size, color, weight, rotation, label, fallback } = part;
+  return <Icon name={name} size={size} color={color} weight={weight} rotation={rotation} {...(label === undefined ? {} : { label })} {...(fallback === undefined ? {} : { fallback })} />;
 }
 
 /**

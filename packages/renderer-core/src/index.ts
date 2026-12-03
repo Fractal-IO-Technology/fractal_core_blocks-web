@@ -27,6 +27,7 @@ export * from "./application/index.ts";
 export * from "./adapters/index.ts";
 export type {
   Axis,
+  AvatarGroupSlot,
   BoxPart,
   DropdownMenuModel,
   DropdownMenuQuery,
@@ -45,7 +46,7 @@ export type {
 } from "./domain/render-tree.ts";
 
 /**
- * The renderers of all 27 built-in block types of the contract, each moved from the Fractal
+ * The renderers of all 29 built-in block types of the contract, each moved from the Fractal
  * composer behind snapshots that prove the output stayed the same.
  */
 export const defaultRegistry: BlockRegistry = BlockRegistry.of(...BUILT_IN_RENDERERS);

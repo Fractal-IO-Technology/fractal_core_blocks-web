@@ -24,12 +24,13 @@ function strokeFor(weight: number): number {
 /**
  * The default `IconProvider`: SF Symbols have no web equivalent, so it draws the closest Lucide glyph
  * at the symbol's point size, color, weight (stroke) and rotation. An empty or unknown name keeps the
- * box and draws nothing, so the layout stays the same. Its markup matches the Fractal composer's
+ * box and draws nothing, so the layout stays the same, or draws the part's `fallback` glyph. Its markup matches the Fractal composer's
  * preview (`SfSymbol`) for the same props.
  */
-export function LucideIcons({ name, size, color, weight, rotation, label }: IconProps): ReactElement {
-  // An empty or unknown name keeps the box and draws nothing (Flutter `Icon` with no glyph).
-  const Icon = name === "" ? undefined : lookup(name);
+export function LucideIcons({ name, size, color, weight, rotation, label, fallback }: IconProps): ReactElement {
+  // An empty or unknown name keeps the box and draws nothing (Flutter `Icon` with no glyph), unless
+  // the part names a `fallback` for a symbol this map lacks (an `avatar`'s `person`).
+  const Icon = name === "" ? undefined : (lookup(name) ?? (fallback === undefined ? undefined : lookup(fallback)));
   const style: CSSProperties = {
     width: size,
     height: size,

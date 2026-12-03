@@ -88,6 +88,18 @@ export interface RenderContext {
    * alignment, where CSS would synthesize a baseline from its bottom edge.
    */
   readonly noBaseline?: boolean;
+  /**
+   * What an `avatar_group` gives each avatar in its slots (contract 2.5), never passed on: the group's
+   * `control_size` replaces the avatar's own `control_size` and `size`, and `ring` (a CSS color) is
+   * the 1.5 point ring drawn just outside the avatar's frame, so the avatars that overlap are told apart.
+   */
+  readonly avatarGroup?: AvatarGroupSlot;
+}
+
+/** See `RenderContext.avatarGroup`. */
+export interface AvatarGroupSlot {
+  readonly size: "xs" | "sm" | "md";
+  readonly ring: string;
 }
 
 /** See `RenderContext.slotDefaults`. */
@@ -145,8 +157,10 @@ export interface BoxPart {
   readonly barLayer?: "pressed" | "hovered";
   /** The box's tooltip (Flutter `IconButton.tooltip`), drawn as the element's `title`. */
   readonly title?: string;
-  /** The box's accessibility role: a button, a check box, a search bar, a switch or a progress bar frame. */
-  readonly role?: "button" | "checkbox" | "searchbox" | "switch" | "progressbar";
+  /** The box's accessibility role: a button, a check box, a search bar, a switch, a progress bar, an image (an `avatar`) or a group (an `avatar_group`) frame. */
+  readonly role?: "button" | "checkbox" | "searchbox" | "switch" | "progressbar" | "img" | "group";
+  /** The box and everything in it are hidden from assistive technology (`aria-hidden`): an avatar's initials, glyph and indicators. */
+  readonly ariaHidden?: true;
   /**
    * With `role: "progressbar"` (a `stat_progress_track` bar, S34 D10): `aria-valuemin` / `aria-valuemax`
    * (0 / 100), `aria-valuenow` (the clamped value × 100, rounded) and `aria-valuetext`
@@ -266,6 +280,8 @@ export interface IconPart {
   readonly weight: number;
   readonly rotation: number;
   readonly label?: string;
+  /** The name to draw when the icon provider does not know `name` (an `avatar`'s `person`). */
+  readonly fallback?: string;
 }
 
 /** Where a nested block is rendered, and the context it is laid out in. */

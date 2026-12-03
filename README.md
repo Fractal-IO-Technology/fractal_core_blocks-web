@@ -7,7 +7,7 @@ The Fractal IO renderer for the web. It draws Fractal screens, the JSON that `@f
 | `@fractalio/renderer-core` | Framework-free TypeScript. It turns a screen into a render tree and runs the protocol's actions. No React, no DOM. |
 | `@fractalio/react` | React components that draw that render tree. |
 
-Status: 0.x, so a minor version may change the API (see `CHANGELOG.md`). Each package has its own README, the page npm shows. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy with its optional `BlockLayout`, the open `BlockRegistry` (whose `layout` answers what a parent asks about a child) and `renderBlock`; `defaultRegistry` renders all 27 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` draws a screen with `FractalScreen` (see below).
+Status: 0.x, so a minor version may change the API (see `CHANGELOG.md`). Each package has its own README, the page npm shows. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy with its optional `BlockLayout`, the open `BlockRegistry` (whose `layout` answers what a parent asks about a child) and `renderBlock`; `defaultRegistry` renders all 29 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` draws a screen with `FractalScreen` (see below).
 
 ```ts
 import { BlockRegistry, ROOT_CONTEXT, defaultRegistry, renderBlock } from "@fractalio/renderer-core";
@@ -50,7 +50,7 @@ import { FRACTAL_STYLES, FractalScreen } from "@fractalio/react";
 | `block` | required | The screen's root block (`{ type, data }`). |
 | `registry` | `defaultRegistry` | The renderers to draw with; add a block type of your own with `defaultRegistry.with(...)`. |
 | `appearance` | `"render"` | `"blueprint"` keeps the layout and draws only the structure; draw it inside `blueprintScreenStyle(...)`. |
-| `icons` | `LucideIcons` | The `IconProvider` that draws each glyph from its SF Symbol name. |
+| `icons` | `LucideIcons` | The `IconProvider` that draws each glyph from its SF Symbol name; an icon part with a `fallback` (an `avatar`'s `person`) asks for that name when the provider does not know its own. |
 | `renderBlockFrame` | a `div` | `(info, children) => ReactNode`: draws each block's frame. `info` holds the block's `key`, `type`, `id`, `path`, `part` and the frame `props` to spread, so an editor can add selection or drop targets without a wrapper element. |
 
 The package has no CSS framework: press and hover states are `data-fio-*` attributes (`data-fio-press`, `data-fio-state-layer`, `data-fio-bar`, `data-fio-bar-layer`, `data-fio-blueprint`), and `FRACTAL_STYLES` is the stylesheet that shows them. Put the string in a `<style>` element or in your own CSS bundle. Without it the layout is the same, but overlays stay hidden and the blueprint has no outlines.
@@ -59,7 +59,7 @@ The package has no CSS framework: press and hover states are `data-fio-*` attrib
 
 ## A screen that posts actions in React
 
-`FractalActionScreen` draws a screen document and speaks the protocol's actions for it, like Android's `FIOCoreActionScreen`. Its blocks take taps, double taps and long presses; a `check_box` and a `bell_toggle` toggle; a `text_field`, a `search` bar and a `pin_input` take typing (Enter submits); a `dropdown_menu` opens its menu, filters it while you type when `request_focus_on_tap` is on, and selects. Every event a block declares posts an action with the screen's input values, and the answer is applied.
+`FractalActionScreen` draws a screen document and speaks the protocol's actions for it, like Android's `FIOCoreActionScreen`. Its blocks take taps, double taps and long presses; a `check_box` and a `bell_toggle` toggle; an `avatar` and an `avatar_group` take a tap and no other gesture (a tap on a child with an `on_tap` reaches that child only, any other tap in the group reaches the group's); a `text_field`, a `search` bar and a `pin_input` take typing (Enter submits); a `dropdown_menu` opens its menu, filters it while you type when `request_focus_on_tap` is on, and selects. Every event a block declares posts an action with the screen's input values, and the answer is applied.
 
 ```tsx
 import { FRACTAL_STYLES, FractalActionScreen } from "@fractalio/react";

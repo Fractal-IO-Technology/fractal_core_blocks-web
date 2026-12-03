@@ -8,7 +8,7 @@ npm install @fractalio/renderer-core
 
 ## Render a block
 
-`defaultRegistry` renders all 27 block types of the contract, one strategy per type. Add a type of your own with `with(...)`, which returns a new registry:
+`defaultRegistry` renders all 29 block types of the contract, one strategy per type. Add a type of your own with `with(...)`, which returns a new registry:
 
 ```ts
 import { BlockRegistry, ROOT_CONTEXT, defaultRegistry, renderBlock } from "@fractalio/renderer-core";
