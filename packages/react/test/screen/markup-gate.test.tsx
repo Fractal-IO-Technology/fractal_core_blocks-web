@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { FractalScreen } from "../../src/index.ts";
 import { firstDifference, normalizeRecorded, normalizeRendered, recordedMarkup } from "./markup-gate.ts";
 
-/** The `@fractalio/spec` the markup was recorded against (fractal-composer be52e31). */
-const MARKUP_SPEC = "2.3.2";
+/** The `@fractalio/spec` the markup was recorded against (fractal-composer 5614d31). */
+const MARKUP_SPEC = "2.5.0";
 
 const spec = join(import.meta.dirname, "..", "..", "..", "..", "node_modules", "@fractalio", "spec");
 const suite = join(spec, "conformance", "1.0");
@@ -31,7 +31,7 @@ describe("markup gate", () => {
   it("covers every screen and probe of the suite, and no other", () => {
     const recorded = readdirSync(fixtures).filter((file) => file.endsWith(".json.gz")).map((file) => file.slice(0, -".json.gz".length));
     expect(recorded.sort()).toEqual(screens.map((screen) => screen.name).sort());
-    expect(screens).toHaveLength(48);
+    expect(screens).toHaveLength(49);
   });
 
   it.each(screens)("$name: FractalScreen draws what Wireframe draws", ({ name, file }) => {

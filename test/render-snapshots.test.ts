@@ -6,8 +6,8 @@ import type { RenderContext } from "../packages/renderer-core/src/index.ts";
 import { checkScreen, countNodes, recordedTree } from "./snapshot-gate.ts";
 import type { Renderer } from "./snapshot-gate.ts";
 
-/** The `@fractalio/spec` the snapshots were recorded against (fractal-composer be52e31). */
-const SNAPSHOT_SPEC = "2.3.2";
+/** The `@fractalio/spec` the snapshots were recorded against (fractal-composer 5614d31). */
+const SNAPSHOT_SPEC = "2.5.0";
 
 const root = join(import.meta.dirname, "..");
 const spec = join(root, "node_modules", "@fractalio", "spec");
@@ -37,7 +37,7 @@ describe("render snapshots", () => {
   it("cover every screen and probe of the suite, and no other", () => {
     const recorded = readdirSync(snapshots).filter((file) => file.endsWith(".json.gz")).map((file) => file.slice(0, -".json.gz".length));
     expect(recorded.sort()).toEqual(screens.map((screen) => screen.name).sort());
-    expect(screens).toHaveLength(48);
+    expect(screens).toHaveLength(49);
   });
 
   it.each(screens)("$name: every registered block renders as the composer recorded it", ({ name, file }) => {
