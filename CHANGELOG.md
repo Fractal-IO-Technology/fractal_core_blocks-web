@@ -2,6 +2,21 @@
 
 Both packages, `@fractalio/renderer-core` and `@fractalio/react`, always carry the same version. Below 1.0 a minor version may change the API.
 
+## 0.2.0
+
+Built against `@fractalio/spec` ^2.5.0 (protocol 1.0).
+
+### @fractalio/renderer-core
+
+- `avatar` and `avatar_group` (contract 2.5.0): 29 block types in `defaultRegistry`.
+- Requires `@fractalio/spec` ^2.5.0.
+- Not in this version: listeners (spec 2.4.0). An action never carries `target_block_id`, and a response with a `replace` message is refused as `invalid_response`.
+
+### @fractalio/react
+
+- `FractalScreen` draws `avatar` and `avatar_group`. A picture that fails, or that loaded before hydration, is handled as an error or a load.
+- `FractalScreen` stays hook-free, so it still renders in Server Components.
+
 ## 0.1.0
 
 The first release. Built against `@fractalio/spec` ^2.3.2 (protocol 1.0).

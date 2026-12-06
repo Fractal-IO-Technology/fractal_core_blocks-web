@@ -1,4 +1,4 @@
-import { cssColor } from "../style.ts";
+import { colorOr as color } from "./colors.ts";
 import { num, str } from "../values.ts";
 import type { LooseData } from "../values.ts";
 
@@ -77,11 +77,6 @@ function text(value: unknown, fallback: string): string {
 
 function flag(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
-}
-
-/** `value` as a CSS color, else `fallback` (always a valid contract color). */
-function color(value: unknown, fallback: { readonly color: string }): string {
-  return cssColor(value) ?? cssColor(fallback) ?? fallback.color;
 }
 
 /** Resolves a `bell_toggle` `data` object with the contract defaults. */

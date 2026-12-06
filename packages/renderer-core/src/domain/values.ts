@@ -20,3 +20,21 @@ export function num(value: unknown): number | undefined {
 export function obj(value: unknown): LooseData | undefined {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as LooseData) : undefined;
 }
+
+/**
+ * The WHATWG `URL` constructor, which every runtime the renderer targets has (browsers, Node, Deno,
+ * Bun). The core compiles without the DOM and Node type libraries, so it declares only what it uses.
+ */
+declare const URL: new (url: string) => unknown;
+
+/** A string that parses as an absolute URL, otherwise `undefined`. */
+export function url(value: unknown): string | undefined {
+  const text = str(value);
+  if (text === undefined) return undefined;
+  try {
+    new URL(text);
+    return text;
+  } catch {
+    return undefined;
+  }
+}

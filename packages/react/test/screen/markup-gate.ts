@@ -3,10 +3,11 @@
  * The markup gate (odd/tasks/react-renderer.md, T4.2, S6): `FractalScreen` must draw what the Fractal
  * composer's `Wireframe` draws for the same screen, in both appearances.
  *
- * `markup/<screen>.json.gz` holds, for every screen and layout probe of the `@fractalio/spec` 2.3.2
+ * `markup/<screen>.json.gz` holds, for every screen and layout probe of the `@fractalio/spec` 2.5.0
  * conformance suite, `{ render, blueprint }`: the composer's
  * `renderToStaticMarkup(<Wireframe block={root} showTags={false} />)` (with `appearance="blueprint"`
- * for the second), recorded at fractal-composer be52e31. `showTags={false}` leaves out the blueprint
+ * for the second), recorded at fractal-composer 5614d31 from its
+ * `LegacyWireframe` (the `Wireframe` of be52e31, before it drew with this package). `showTags={false}` leaves out the blueprint
  * type labels, an editor overlay that is not part of the screen.
  *
  * Both markups are normalized before they are compared, and only in these ways:

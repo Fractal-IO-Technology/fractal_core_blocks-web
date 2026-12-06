@@ -99,3 +99,26 @@ describe("respondsTo: whether an interaction would change anything", () => {
     expect(respondsTo("check_box", { is_enabled: false, is_checked: true, events: [onChange] }, { kind: "gesture", gesture: "on_tap" })).toBe(false);
   });
 });
+
+describe("avatar and avatar_group take on_tap only (odd/tasks/avatar-block.md S8, S9)", () => {
+  const onDoubleTap = { event_id: "double", event_type: "on_double_tap" };
+  const onLargeTap = { event_id: "long", event_type: "on_large_tap" };
+  const events = [onDoubleTap, onLargeTap, onTap];
+
+  it.each(["avatar", "avatar_group"])("a tap on an %s posts its on_tap, and a double tap or a long press posts nothing", (type) => {
+    expect(blockInteraction(type, { events }, { kind: "gesture", gesture: "on_tap" })).toEqual({ events: [onTap] });
+    expect(blockInteraction(type, { events }, { kind: "gesture", gesture: "on_double_tap" })).toEqual({ events: [] });
+    expect(blockInteraction(type, { events }, { kind: "gesture", gesture: "on_large_tap" })).toEqual({ events: [] });
+    expect(respondsTo(type, { events: [onDoubleTap, onLargeTap] }, { kind: "gesture", gesture: "on_double_tap" })).toBe(false);
+    expect(respondsTo(type, { events }, { kind: "gesture", gesture: "on_tap" })).toBe(true);
+  });
+
+  it("is not an input block", () => {
+    expect(isInputBlock("avatar")).toBe(false);
+    expect(isInputBlock("avatar_group")).toBe(false);
+  });
+
+  it("leaves the double tap and the long press of any other block as they were", () => {
+    expect(blockInteraction("icon_button", { events }, { kind: "gesture", gesture: "on_double_tap" })).toEqual({ events: [onDoubleTap] });
+  });
+});
