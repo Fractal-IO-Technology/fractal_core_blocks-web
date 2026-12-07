@@ -49,6 +49,9 @@ interface InputBlock {
 
 const NOTHING: InteractionOutcome = { events: [] };
 
+/** The blocks that take a tap and no other gesture: a double tap or a long press on an `avatar` or an `avatar_group` never fires (S8, S9). */
+const TAP_ONLY: ReadonlySet<string> = new Set(["avatar", "avatar_group"]);
+
 /** An input change as an outcome that patches `key` with the value it then holds. */
 function patching<V>(key: string, change: InputChange<V>): InteractionOutcome {
   return { patch: { [key]: change.value }, events: change.events };
@@ -114,6 +117,7 @@ export function blockInteraction(type: string, data: LooseData, interaction: Blo
   const input = INPUT_BLOCKS.get(type);
   switch (interaction.kind) {
     case "gesture":
+      if (interaction.gesture !== "on_tap" && TAP_ONLY.has(type)) return NOTHING;
       if (interaction.gesture === "on_tap" && input !== undefined) return input.tap?.(data) ?? NOTHING;
       return { events: gestureEvents(data, interaction.gesture) };
     case "edit":

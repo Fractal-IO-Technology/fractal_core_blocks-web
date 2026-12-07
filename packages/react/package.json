@@ -1,6 +1,6 @@
 {
   "name": "@fractalio/react",
-  "version": "0.0.0",
+  "version": "0.2.0",
   "description": "Fractal IO renderer for React: draws Fractal screens from @fractalio/renderer-core.",
   "type": "module",
   "license": "Apache-2.0",
@@ -29,7 +29,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@fractalio/renderer-core": "0.0.0"
+    "@fractalio/renderer-core": "0.2.0"
   },
   "peerDependencies": {
     "lucide-react": ">=1.6.0",

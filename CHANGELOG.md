@@ -1,0 +1,39 @@
+# Changelog
+
+Both packages, `@fractalio/renderer-core` and `@fractalio/react`, always carry the same version. Below 1.0 a minor version may change the API.
+
+## 0.2.0
+
+Built against `@fractalio/spec` ^2.5.0 (protocol 1.0).
+
+### @fractalio/renderer-core
+
+- `avatar` and `avatar_group` (contract 2.5.0): 29 block types in `defaultRegistry`.
+- Requires `@fractalio/spec` ^2.5.0.
+- Not in this version: listeners (spec 2.4.0). An action never carries `target_block_id`, and a response with a `replace` message is refused as `invalid_response`.
+
+### @fractalio/react
+
+- `FractalScreen` draws `avatar` and `avatar_group`. A picture that fails, or that loaded before hydration, is handled as an error or a load.
+- `FractalScreen` stays hook-free, so it still renders in Server Components.
+
+## 0.1.0
+
+The first release. Built against `@fractalio/spec` ^2.3.2 (protocol 1.0).
+
+### @fractalio/renderer-core
+
+- `renderBlock` and `defaultRegistry`: all 27 block types of the contract, one `BlockRenderer` strategy each, in an open, immutable `BlockRegistry` (`with`, `of`). Each strategy answers its own layout questions; the layout kernel names no block type.
+- `blueprintPart` and `blueprintScreenStyle`: the blueprint appearance (structure only).
+- Actions: `ActionSession` (one action at a time, in firing order; an answer is applied whole or not at all), `FetchActionSender` (POST, no redirects followed, 30 s timeout), `systemClock`, `InputValues`, the response commands `screen`, `navigate` and `error` in a `ResponseCommandRegistry`, and interaction helpers that turn gestures and edits into the events a block declares.
+- `ActionScreenState` and `connectActionSession`: a screen's block state as data patches, read by the action session.
+
+### @fractalio/react
+
+- `FractalScreen`: draws a screen's root block from presentational atoms; hook-free, so it renders on the server. `FRACTAL_STYLES` holds the press, hover and blueprint marks; `renderBlockFrame` decorates each block's frame; icons through the `IconProvider` port, `LucideIcons` by default.
+- `FractalActionScreen`: takes taps, double taps, long presses, toggles, typing and menus, posts the events a block declares and applies the answer, like Android's `FIOCoreActionScreen`.
+
+### Checks
+
+- Every screen and layout probe of the spec's conformance suite draws the same render tree and markup as the Fractal composer's preview it was migrated from.
+- CI lays every screen out in Chromium and fails when the layout gets further from the iOS goldens than the committed baseline (41/48 screens match on macOS, 27/48 on Linux, whose fonts differ).

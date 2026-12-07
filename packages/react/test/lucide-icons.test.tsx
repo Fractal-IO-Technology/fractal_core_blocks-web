@@ -122,3 +122,19 @@ describe("LucideIcons", () => {
     expect(renderToStaticMarkup(<LucideIcons {...props} />)).toBe(expected);
   });
 });
+
+describe("LucideIcons: a fallback glyph", () => {
+  it("draws the fallback when the symbol is not mapped, and the symbol itself when it is", () => {
+    const missing = render(<LucideIcons {...base} name="no.such.symbol.at.all" fallback="person" />).container;
+    expect(svgOf(missing).getAttribute("class")).toBe("lucide lucide-user");
+    cleanup();
+    const mapped = render(<LucideIcons {...base} name="magnifyingglass" fallback="person" />).container;
+    expect(svgOf(mapped).getAttribute("class")).toBe("lucide lucide-search");
+  });
+
+  it("keeps the empty box for an unknown symbol without a fallback", () => {
+    const { container } = render(<LucideIcons {...base} name="no.such.symbol.at.all" />);
+    expect(container.querySelector("svg")).toBeNull();
+    expect(container.querySelector("span")).not.toBeNull();
+  });
+});

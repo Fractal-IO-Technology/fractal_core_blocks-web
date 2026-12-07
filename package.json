@@ -8,15 +8,17 @@
   ],
   "scripts": {
     "build": "npm run build -w @fractalio/renderer-core && npm run build -w @fractalio/react",
-    "typecheck": "npm run typecheck --workspaces && tsc -p tsconfig.json",
+    "typecheck": "npm run typecheck --workspaces && tsc -p tsconfig.json && tsc -p layout-gate/tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run build && npm run typecheck && npm run lint && npm test"
+    "check": "npm run build && npm run typecheck && npm run lint && npm test",
+    "layout": "node layout-gate/check-layout.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.4",
     "eslint": "^10.16.0",
+    "playwright": "^1.65.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"

@@ -15,6 +15,13 @@ export function dataOf(block: unknown): { type: string; data: Data } | undefined
   return { type, data: decoded(type as IosBlockType, obj(node?.data) ?? {}) };
 }
 
+/**
+ * The block types whose readers take each key on its own (odd/tasks/avatar-block.md S15): a key of
+ * the wrong type counts as absent and its default applies, and the block never empties or fails as
+ * a whole, unlike the strict decode iOS applies to the older blocks.
+ */
+const PER_KEY: ReadonlySet<string> = new Set(["avatar", "avatar_group"]);
+
 type ParseResult = { success: true } | { success: false; error: { issues: readonly { code: string }[] } };
 const decodedData = new WeakMap<Data, Data>();
 const EMPTY: Data = {};
@@ -26,6 +33,7 @@ const EMPTY: Data = {};
  * still holding a `$bind`, which is checked once substituted.
  */
 function decoded(type: IosBlockType, data: Data): Data {
+  if (PER_KEY.has(type)) return data;
   const known = decodedData.get(data);
   if (known !== undefined) return known;
   // Key by key, and only a JSON type mismatch: iOS's Codable fails on those, not on a value out of the
@@ -65,6 +73,7 @@ export function blockProblem(block: unknown, subject: string): string | undefine
   if (type === undefined || !(IOS_BLOCK_TYPES as readonly string[]).includes(type)) return `${subject}'s type ${JSON.stringify(node?.type)} is not a block type of the contract`;
   const data = node?.data === undefined ? {} : obj(node.data);
   if (data === undefined) return `${subject}'s data is not an object`;
+  if (PER_KEY.has(type)) return undefined;
   const shape = iosBlockDataSchemas[type as IosBlockType].shape as Record<string, { safeParse(value: unknown): ParseResult } | undefined>;
   const refused = Object.entries(data).find(([key, value]) => {
     if (isBlockValue(value) || JSON.stringify(value)?.includes('"$bind"') === true) return false;

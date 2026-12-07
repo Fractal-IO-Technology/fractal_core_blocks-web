@@ -1,3 +1,4 @@
+"use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { ActionScreenState, connectActionSession, connectEventBus, defaultEventBus, defaultRegistry, FetchActionSender, ROOT_CONTEXT, systemClock } from "@fractalio/renderer-core";
