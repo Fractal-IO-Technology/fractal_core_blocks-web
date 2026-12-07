@@ -4,10 +4,10 @@ The Fractal IO renderer for the web. It draws Fractal screens, the JSON that `@f
 
 | Package | What it is |
 | --- | --- |
-| `@fractalio/renderer-core` | Framework-free TypeScript. It turns a screen into a render tree and runs actions and listeners. No React, no DOM. |
+| `@fractalio/renderer-core` | Framework-free TypeScript. It turns a screen into a render tree and runs the protocol's actions. No React, no DOM. |
 | `@fractalio/react` | React components that draw that render tree. |
 
-Status: in migration. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy with its optional `BlockLayout`, the open `BlockRegistry` (whose `layout` answers what a parent asks about a child) and `renderBlock`; `defaultRegistry` renders all 27 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` draws a screen with `FractalScreen` (see below).
+Status: 0.x, so a minor version may change the API (see `CHANGELOG.md`). Each package has its own README, the page npm shows. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy with its optional `BlockLayout`, the open `BlockRegistry` (whose `layout` answers what a parent asks about a child) and `renderBlock`; `defaultRegistry` renders all 29 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` draws a screen with `FractalScreen` (see below).
 
 ```ts
 import { BlockRegistry, ROOT_CONTEXT, defaultRegistry, renderBlock } from "@fractalio/renderer-core";
@@ -33,7 +33,7 @@ Each strategy answers its own layout questions (`fill`, `fixedMain`, `hasNoBasel
 
 ## Drawing a screen in React
 
-`FractalScreen` draws a screen's root block JSON as the Fractal composer's preview does, from small presentational atoms (`BoxAtom`, `TextAtom`, `ImageAtom`, `IconAtom`, and each slot drawn as its block). It is hook-free, so it renders on the server too.
+`FractalScreen` draws a screen's root block JSON as the Fractal composer's preview does, from small presentational atoms (`BoxAtom`, `TextAtom`, `ImageAtom`, `IconAtom`, and each slot drawn as its block). It is hook-free, so it renders on the server too, in a React Server Components host as well: the only state it keeps is an `avatar` picture's load (`screen/picture.tsx`), and every module of the package that calls a hook (that one, `FractalActionScreen` and its dropdown menu) starts with `"use client"`, which a test enforces.
 
 ```tsx
 import { FRACTAL_STYLES, FractalScreen } from "@fractalio/react";
@@ -50,7 +50,7 @@ import { FRACTAL_STYLES, FractalScreen } from "@fractalio/react";
 | `block` | required | The screen's root block (`{ type, data }`). |
 | `registry` | `defaultRegistry` | The renderers to draw with; add a block type of your own with `defaultRegistry.with(...)`. |
 | `appearance` | `"render"` | `"blueprint"` keeps the layout and draws only the structure; draw it inside `blueprintScreenStyle(...)`. |
-| `icons` | `LucideIcons` | The `IconProvider` that draws each glyph from its SF Symbol name. |
+| `icons` | `LucideIcons` | The `IconProvider` that draws each glyph from its SF Symbol name; an icon part with a `fallback` (an `avatar`'s `person`) asks for that name when the provider does not know its own, and one with a `fill` (the `avatar` verified seal, Lucide `badge-check`) is drawn filled. An `avatar` with a picture shows its initials or glyph until the picture loads, then only the picture; one that fails keeps them and draws no broken-image mark, nor does a failed badge picture. |
 | `renderBlockFrame` | a `div` | `(info, children) => ReactNode`: draws each block's frame. `info` holds the block's `key`, `type`, `id`, `path`, `part` and the frame `props` to spread, so an editor can add selection or drop targets without a wrapper element. |
 
 The package has no CSS framework: press and hover states are `data-fio-*` attributes (`data-fio-press`, `data-fio-state-layer`, `data-fio-bar`, `data-fio-bar-layer`, `data-fio-blueprint`), and `FRACTAL_STYLES` is the stylesheet that shows them. Put the string in a `<style>` element or in your own CSS bundle. Without it the layout is the same, but overlays stay hidden and the blueprint has no outlines.
@@ -59,7 +59,7 @@ The package has no CSS framework: press and hover states are `data-fio-*` attrib
 
 ## A screen that posts actions in React
 
-`FractalActionScreen` draws a screen document and speaks the protocol's actions for it, like Android's `FIOCoreActionScreen`. Its blocks take taps, double taps and long presses; a `check_box` and a `bell_toggle` toggle; a `text_field`, a `search` bar and a `pin_input` take typing (Enter submits); a `dropdown_menu` opens its menu, filters it while you type when `request_focus_on_tap` is on, and selects. Every event a block declares posts an action with the screen's input values, and the answer is applied.
+`FractalActionScreen` draws a screen document and speaks the protocol's actions for it, like Android's `FIOCoreActionScreen`. Its blocks take taps, double taps and long presses; a `check_box` and a `bell_toggle` toggle; an `avatar` and an `avatar_group` take a tap and no other gesture (a tap on a child with an `on_tap` reaches that child only, any other tap in the group reaches the group's); a `text_field`, a `search` bar and a `pin_input` take typing (Enter submits); a `dropdown_menu` opens its menu, filters it while you type when `request_focus_on_tap` is on, and selects. Every event a block declares posts an action with the screen's input values, and the answer is applied.
 
 ```tsx
 import { FRACTAL_STYLES, FractalActionScreen } from "@fractalio/react";
@@ -130,7 +130,7 @@ renderer-core:  adapters  ->  application  ->  domain
 ```
 
 - **domain**: the render tree, one renderer strategy per block type (with the layout its parent asks about), and an open block registry.
-- **application**: use cases (post an action, apply a response, run listeners) and the ports they need.
+- **application**: use cases (post an action, apply a response) and the ports they need.
 - **adapters**: default implementations of those ports, such as a `fetch`-based action sender.
 
 `test/boundaries.test.ts` proves each restriction.
@@ -141,6 +141,14 @@ renderer-core:  adapters  ->  application  ->  domain
 
 `packages/react/test/screen/markup/` holds the composer `Wireframe`'s static markup of the same screens, in both appearances. `markup-gate.test.tsx` checks that `FractalScreen` draws the same markup after a documented normalization (editor-only attributes dropped, Tailwind state classes mapped to `data-fio-*` attributes, attributes sorted), and fails on any other difference.
 
+## Layout gate
+
+`layout-gate/` checks where the blocks land. `npm run layout` draws every screen and layout probe of the installed `@fractalio/spec` conformance suite with the built `FractalScreen` (static markup in the screen's device canvas, with `FRACTAL_STYLES` and no other stylesheet), lays them out in Chromium through Playwright at 390 x 844, measures each block's border box and compares it with the iOS goldens (`compareLayout` from `@fractalio/spec/layout`, within the suite's `tolerance.json`).
+
+The gate is "not worse than the baseline": `layout-gate/baseline/<platform>.json` holds, for each screen, how many blocks may differ from the goldens. A run fails when a screen differs in more blocks, or has no baseline (a new screen of the suite). A screen that improves passes and is listed; run `npm run layout -- --update-baseline` and commit the file to keep the gain. Baselines are per platform because text is laid out with the machine's fonts: `-apple-system` is SF on macOS, as on iOS, while a Linux runner falls back to another font. CI runs the `linux` baseline in the `layout` job and uploads the measured layout, in the goldens' format, for the spec's cross-platform report, plus the baseline that run would write.
+
+Run it after `npm run build`. `CHROME_PATH` points it at a local Chrome instead of Playwright's Chromium (`npx playwright install chromium`); `FIO_LAYOUT_OUT` names a directory for the measured layout.
+
 ## Develop
 
 Node 24 and npm.
@@ -150,11 +158,25 @@ npm install
 npm run check
 ```
 
-`check` builds both packages, typechecks, lints and runs the Vitest projects (`renderer-core`, `react`, `repository`). Run the tests alone with `npm test`.
+`check` builds both packages, typechecks, lints and runs the Vitest projects (`renderer-core`, `react`, `repository`, `layout-gate`). Run the tests alone with `npm test`.
 
 ## Release
 
-Push a tag `v<version>`. Both packages carry that version, and `@fractalio/react` depends on that exact core version. `publish.yml` checks this, runs `check` and publishes through npm trusted publishing, with no token. The first version of each package is published by hand.
+Both packages always carry the same version, and `@fractalio/react` depends on that exact core version.
+
+1. On a branch: add the version's section to `CHANGELOG.md`, set `version` in both `packages/*/package.json` and `@fractalio/react`'s `@fractalio/renderer-core` dependency to it, and run `npm install` so the lockfile follows. Merge it to `main`.
+2. Only for the first version of a package, by hand, from `main`: npm trusts a workflow only for a package that already exists. Run `npm run check`, then publish the core first so the React package never points at a missing version (npm asks for the account's second factor):
+
+   ```bash
+   npm publish -w @fractalio/renderer-core --access public
+   ```
+
+   ```bash
+   npm publish -w @fractalio/react --access public
+   ```
+
+   Then, on npmjs.com, add a trusted publisher to each package: GitHub Actions, repository `Fractal-IO-Technology/fractal_core_blocks-web`, workflow `publish.yml`. Push the tag `v<version>` too, so the release has its tag; the workflow finds both versions already on npm and skips them.
+3. Every later version: push the tag `v<version>` on `main`. `publish.yml` checks that the tag matches both versions and the dependency, runs `check` and publishes through trusted publishing, with no token.
 
 ## License
 

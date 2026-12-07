@@ -1,3 +1,4 @@
+"use client";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, MouseEvent, ReactElement, ReactNode } from "react";
 import { dropdownMenuTyping } from "@fractalio/renderer-core";

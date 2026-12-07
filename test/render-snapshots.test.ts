@@ -6,14 +6,8 @@ import type { RenderContext } from "../packages/renderer-core/src/index.ts";
 import { checkScreen, countNodes, recordedTree } from "./snapshot-gate.ts";
 import type { Renderer } from "./snapshot-gate.ts";
 
-/** The `@fractalio/spec` the snapshots were recorded against (fractal-composer be52e31). */
-const SNAPSHOT_SPEC = "2.3.2";
-/**
- * The spec versions these snapshots stay valid for. Between 2.3.2 and 2.4.0 `conformance/1.0/screens/`
- * and `conformance/1.0/layout/` are byte-identical and blocks only gain the `listens` key, which no
- * renderer draws, so 2.4.0 needs no re-recording.
- */
-const SNAPSHOT_SPEC_COMPATIBLE: readonly string[] = [SNAPSHOT_SPEC, "2.4.0"];
+/** The `@fractalio/spec` the snapshots were recorded against (fractal-composer 5614d31). */
+const SNAPSHOT_SPEC = "2.5.0";
 
 const root = join(import.meta.dirname, "..");
 const spec = join(root, "node_modules", "@fractalio", "spec");
@@ -37,13 +31,13 @@ const rendererOf = (registry: BlockRegistry): Renderer => ({
 describe("render snapshots", () => {
   it(`were recorded against @fractalio/spec ${SNAPSHOT_SPEC}`, () => {
     const { version } = JSON.parse(readFileSync(join(spec, "package.json"), "utf8")) as { version: string };
-    expect(version, "re-record the snapshots in fractal-composer for the new spec before bumping it").toBeOneOf(SNAPSHOT_SPEC_COMPATIBLE);
+    expect(version, "re-record the snapshots in fractal-composer for the new spec before bumping it").toBe(SNAPSHOT_SPEC);
   });
 
   it("cover every screen and probe of the suite, and no other", () => {
     const recorded = readdirSync(snapshots).filter((file) => file.endsWith(".json.gz")).map((file) => file.slice(0, -".json.gz".length));
     expect(recorded.sort()).toEqual(screens.map((screen) => screen.name).sort());
-    expect(screens).toHaveLength(48);
+    expect(screens).toHaveLength(49);
   });
 
   it.each(screens)("$name: every registered block renders as the composer recorded it", ({ name, file }) => {
@@ -72,7 +66,7 @@ describe("render snapshots", () => {
 
 describe("the built-in registry", () => {
   /** The block types that have moved from the composer so far, in the order they moved. */
-  const MIGRATED = ["divider", "spacer", "text", "icon", "image", "icon_button", "check_box", "text_button", "bell_toggle", "column", "row", "padding", "expanded", "flexible", "container", "card", "single_child_scroll", "grid", "list", "list_section", "list_row", "search", "text_field", "dropdown_menu", "pin_input", "alert_banner", "stat_progress_track"];
+  const MIGRATED = ["divider", "spacer", "text", "icon", "image", "icon_button", "check_box", "text_button", "bell_toggle", "column", "row", "padding", "expanded", "flexible", "container", "card", "single_child_scroll", "grid", "list", "list_section", "list_row", "search", "text_field", "dropdown_menu", "pin_input", "alert_banner", "stat_progress_track", "avatar", "avatar_group"];
 
   it("renders the block types that have moved", () => {
     expect(defaultRegistry.types()).toEqual(MIGRATED);

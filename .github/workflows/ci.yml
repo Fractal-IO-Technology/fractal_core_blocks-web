@@ -23,3 +23,29 @@ jobs:
       # Build, typecheck, lint (the dependency rule included) and tests.
       - run: npm run check
       - run: npm pack --dry-run --workspaces
+
+  layout:
+    # The layout gate (layout-gate/check-layout.ts): every conformance screen drawn by @fractalio/react
+    # in Chromium at 390x844, compared with the iOS goldens. Fails when a screen differs in more blocks
+    # than layout-gate/baseline/linux.json accepts. The measured layout and this run's baseline are
+    # uploaded for the spec's cross-platform report.
+    # Pinned: an image update can change the fallback fonts and so the Linux baseline.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run layout
+        env:
+          FIO_LAYOUT_OUT: ${{ runner.temp }}/layout-web
+      - name: Upload measured layout
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout-web
+          path: ${{ runner.temp }}/layout-web

@@ -6,14 +6,8 @@ import { describe, expect, it } from "vitest";
 import { FractalScreen } from "../../src/index.ts";
 import { firstDifference, normalizeRecorded, normalizeRendered, recordedMarkup } from "./markup-gate.ts";
 
-/** The `@fractalio/spec` the markup was recorded against (fractal-composer be52e31). */
-const MARKUP_SPEC = "2.3.2";
-/**
- * The spec versions this markup stays valid for. Between 2.3.2 and 2.4.0 `conformance/1.0/screens/`
- * and `conformance/1.0/layout/` are byte-identical and blocks only gain the `listens` key, which no
- * renderer draws, so 2.4.0 needs no re-recording.
- */
-const MARKUP_SPEC_COMPATIBLE: readonly string[] = [MARKUP_SPEC, "2.4.0"];
+/** The `@fractalio/spec` the markup was recorded against (fractal-composer 5614d31). */
+const MARKUP_SPEC = "2.5.0";
 
 const spec = join(import.meta.dirname, "..", "..", "..", "..", "node_modules", "@fractalio", "spec");
 const suite = join(spec, "conformance", "1.0");
@@ -31,13 +25,13 @@ const rootOf = (file: string): unknown => (JSON.parse(readFileSync(file, "utf8")
 describe("markup gate", () => {
   it(`was recorded against @fractalio/spec ${MARKUP_SPEC}`, () => {
     const { version } = JSON.parse(readFileSync(join(spec, "package.json"), "utf8")) as { version: string };
-    expect(version, "re-record the markup with the composer's Wireframe for the new spec before bumping it").toBeOneOf(MARKUP_SPEC_COMPATIBLE);
+    expect(version, "re-record the markup with the composer's Wireframe for the new spec before bumping it").toBe(MARKUP_SPEC);
   });
 
   it("covers every screen and probe of the suite, and no other", () => {
     const recorded = readdirSync(fixtures).filter((file) => file.endsWith(".json.gz")).map((file) => file.slice(0, -".json.gz".length));
     expect(recorded.sort()).toEqual(screens.map((screen) => screen.name).sort());
-    expect(screens).toHaveLength(48);
+    expect(screens).toHaveLength(49);
   });
 
   it.each(screens)("$name: FractalScreen draws what Wireframe draws", ({ name, file }) => {

@@ -7,6 +7,7 @@ import type { BlockFrameInfo, BlockFrameProps, RenderBlockFrame } from "./block-
 import { blockIdOf, blockTypeOf, formatBlockPath, slotBlock } from "./block-path.ts";
 import type { BlockPath } from "./block-path.ts";
 import { SearchField } from "./input-atoms.tsx";
+import { FailableImage, PictureHost } from "./picture.tsx";
 import type { ScreenInteraction } from "./screen-interaction.ts";
 import { frameStateAttributes } from "./state-attributes.ts";
 
@@ -89,6 +90,7 @@ interface PartViewProps {
 function PartView({ part, block, path, settings }: PartViewProps): ReactNode {
   switch (part.kind) {
     case "box":
+      if (part.pictureHost === true) return <PictureHostView part={part} block={block} path={path} settings={settings} />;
       return (
         <BoxAtom part={part}>
           {part.children.map((child, index) => (
@@ -105,7 +107,7 @@ function PartView({ part, block, path, settings }: PartViewProps): ReactNode {
       return <TextAtom part={part} />;
     }
     case "image":
-      return <ImageAtom part={part} />;
+      return part.dropOnError === true ? <FailableImage part={part} /> : <ImageAtom part={part} />;
     case "icon":
       return <IconAtom part={part} icons={settings.icons} />;
     case "slot": {
@@ -114,4 +116,17 @@ function PartView({ part, block, path, settings }: PartViewProps): ReactNode {
       return child === undefined ? null : <BlockView block={child} path={[...path, segment]} context={part.context} settings={settings} />;
     }
   }
+}
+
+/**
+ * An avatar's content layer with a picture (`pictureHost`): the parts before the picture (the initials
+ * or the glyph) and after it are drawn here, the load state in `PictureHost`, a client module.
+ */
+function PictureHostView({ part, block, path, settings }: PartViewProps & { readonly part: BoxPart }): ReactNode {
+  const at = part.children.findIndex((child) => child.kind === "image");
+  const picture = part.children[at];
+  const parts = (from: number, to: number): ReactNode[] =>
+    part.children.slice(from, to).map((child, offset) => <PartView key={partKey(child, from + offset, path)} part={child} block={block} path={path} settings={settings} />);
+  if (picture?.kind !== "image") return <BoxAtom part={part}>{parts(0, part.children.length)}</BoxAtom>;
+  return <PictureHost part={part} picture={picture} before={parts(0, at)} after={parts(at + 1, part.children.length)} />;
 }

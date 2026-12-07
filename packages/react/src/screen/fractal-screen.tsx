@@ -10,7 +10,7 @@ import { BlockView } from "./block-view.tsx";
 export interface FractalScreenProps {
   /** The screen's root block JSON (`{ type, data }`), such as a conformance screen's `data`. */
   readonly block: unknown;
-  /** The renderers to draw blocks with; default `defaultRegistry` (the 27 contract block types). */
+  /** The renderers to draw blocks with; default `defaultRegistry` (the 29 contract block types). */
   readonly registry?: BlockRegistry;
   /**
    * `render` (default) paints the screen as mobile draws it; `blueprint` keeps the same layout and
