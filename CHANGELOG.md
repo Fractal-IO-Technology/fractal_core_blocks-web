@@ -2,6 +2,21 @@
 
 Both packages, `@fractalio/renderer-core` and `@fractalio/react`, always carry the same version. Below 1.0 a minor version may change the API.
 
+## 0.3.0
+
+Built against `@fractalio/spec` ^2.7.0 (protocol 1.0).
+
+### @fractalio/renderer-core
+
+- `responsive` (contract 2.7.0): 30 block types in `defaultRegistry`. The block draws nothing; the child of the screen's size is drawn in its place and its parent lays that child out.
+- `BlockRegistry` has a `size` (the smallest one by default), and `forSize(size)` / `forWidth(width)` give the registry of another one.
+- `BlockRenderer.standsFor` and `shownBlock(block, registry)`: a block that stands for one of its nested blocks.
+- Requires `@fractalio/spec` ^2.7.0.
+
+### @fractalio/react
+
+- `FractalScreen` and `FractalActionScreen` take `width`, the width of the screen in points. Without it they draw the smallest size.
+
 ## 0.2.0
 
 Built against `@fractalio/spec` ^2.5.0 (protocol 1.0).

@@ -1,3 +1,5 @@
+import { responsiveSizeOf, SMALLEST_RESPONSIVE_SIZE } from "@fractalio/spec/responsive";
+import type { ResponsiveSize } from "@fractalio/spec/responsive";
 import { layoutOf } from "./layout/registry-layout.ts";
 import type { Axis, BoxPart, Fill, RenderContext } from "./render-tree.ts";
 import type { LooseData } from "./values.ts";
@@ -76,6 +78,13 @@ export interface BlockRenderer {
   /** What parents ask about a block of this type (greedy axes, fixed length, baseline...); absent, the defaults. */
   readonly layout?: BlockLayout;
   /**
+   * For a block that draws nothing of its own (a `responsive`): the key under `data` of the nested
+   * block drawn in its place on a screen of `size`, or `undefined` when it shows none. That block
+   * takes the context this one was given, and the layout's questions are asked of it (`shownBlock`),
+   * so `render` and `layout` of this renderer are not used.
+   */
+  standsFor?(data: BlockData, size: ResponsiveSize): string | undefined;
+  /**
    * `data` is the block's data as iOS decodes it, with the slot defaults its parent gives applied;
    * `fill` is whether the block is greedy on each axis in `context` (`renderBlock` computes both);
    * `layout` is the registry's, to ask about the block's children. `renderBlock` then places the
@@ -86,7 +95,7 @@ export interface BlockRenderer {
 }
 
 /**
- * The renderers a screen is drawn with, one per block type (Registry). It is open: `with` adds a
+ * The renderers a screen is drawn with, one per block type (Registry), and the size of that screen. It is open: `with` adds a
  * renderer, such as one for a block type of your own, and returns a new registry, so a registry
  * never changes once built.
  */
@@ -94,8 +103,16 @@ export class BlockRegistry {
   readonly #renderers: ReadonlyMap<string, BlockRenderer>;
   #layout: Layout | undefined;
 
-  private constructor(renderers: ReadonlyMap<string, BlockRenderer>) {
+  /**
+   * The size of the screen the registry draws for, which a `responsive` block chooses its child by.
+   * The smallest size until `forSize` or `forWidth` gives another, so the same registry always draws
+   * the same markup.
+   */
+  readonly size: ResponsiveSize;
+
+  private constructor(renderers: ReadonlyMap<string, BlockRenderer>, size: ResponsiveSize = SMALLEST_RESPONSIVE_SIZE) {
     this.#renderers = renderers;
+    this.size = size;
   }
 
   /** A registry holding `renderers`; two for the same type throw. */
@@ -106,7 +123,17 @@ export class BlockRegistry {
   /** A new registry with `renderer` added; one already registered for its type throws. */
   with(renderer: BlockRenderer): BlockRegistry {
     if (this.#renderers.has(renderer.type)) throw new Error(`A renderer for block type "${renderer.type}" is already registered.`);
-    return new BlockRegistry(new Map([...this.#renderers, [renderer.type, renderer]]));
+    return new BlockRegistry(new Map([...this.#renderers, [renderer.type, renderer]]), this.size);
+  }
+
+  /** A new registry with the same renderers that draws for a screen of `size`. */
+  forSize(size: ResponsiveSize): BlockRegistry {
+    return size === this.size ? this : new BlockRegistry(this.#renderers, size);
+  }
+
+  /** A new registry with the same renderers that draws for a screen `width` points wide. */
+  forWidth(width: number): BlockRegistry {
+    return this.forSize(responsiveSizeOf(width));
   }
 
   get(type: string): BlockRenderer | undefined {
