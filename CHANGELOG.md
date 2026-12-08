@@ -2,7 +2,7 @@
 
 Both packages, `@fractalio/renderer-core` and `@fractalio/react`, always carry the same version. Below 1.0 a minor version may change the API.
 
-## Unreleased
+## 0.3.0
 
 Built against `@fractalio/spec` ^2.7.0 (protocol 1.0).
 
