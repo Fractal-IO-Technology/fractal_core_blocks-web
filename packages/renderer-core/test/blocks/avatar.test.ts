@@ -412,7 +412,7 @@ describe("avatar_group: its avatars (S9)", () => {
 
 describe("avatar and avatar_group in a screen", () => {
   it("are both registered, after the blocks that moved before them", () => {
-    expect(defaultRegistry.types().slice(-2)).toEqual(["avatar", "avatar_group"]);
+    expect(defaultRegistry.types().slice(-3, -1)).toEqual(["avatar", "avatar_group"]);
     expect(renderBlock({ type: "avatar", data: {} }, ROOT_CONTEXT, defaultRegistry)).not.toBeNull();
   });
 });

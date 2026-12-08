@@ -102,7 +102,7 @@ describe("the layout kernel", () => {
 
   it("reads every file of the kernel", () => {
     expect(Object.keys(sources).length).toBeGreaterThan(5);
-    expect(types).toHaveLength(29);
+    expect(types).toHaveLength(30);
   });
 
   it.each(Object.entries(sources))("%s compares against no block type", (_file, source) => {

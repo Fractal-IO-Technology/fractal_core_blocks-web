@@ -20,6 +20,33 @@ import { FRACTAL_STYLES, FractalScreen } from "@fractalio/react";
 </>;
 ```
 
+### Responsive screens
+
+A `responsive` block shows the child declared for the width of the screen. `FractalScreen` stays hook-free, so the width is a prop: without it the screen draws its smallest size (what a server draws), and a new width draws it again. Measure the element the screen is drawn in:
+
+```tsx
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { FractalScreen } from "@fractalio/react";
+
+export function SizedScreen({ block }: { block: unknown }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState<number>();
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(entry?.contentRect.width));
+    if (frame.current !== null) observer.observe(frame.current);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={frame}>
+      <FractalScreen block={block} width={width} />
+    </div>
+  );
+}
+```
+
+The child that leaves is unmounted and the one that enters is mounted, each with its own path in the document (`children.1.expanded`); the `responsive` block itself has no frame. `FractalActionScreen` takes the same `width`.
+
 ## Take input and post actions
 
 `FractalActionScreen` draws a screen document, takes taps, typing and menus, posts every event a block declares to your backend and applies the answer:
