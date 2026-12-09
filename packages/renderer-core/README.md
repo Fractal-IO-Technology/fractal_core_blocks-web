@@ -45,7 +45,7 @@ const session = new ActionSession({
   clock: systemClock,
   values, // every input block with an id registers a reader of its current value
   screenId: () => shown.screen_id,
-  target: { showScreen: (document) => show(document), navigate: (screenId) => open(screenId), error: (code, message) => alert(message) },
+  target: { showScreen: (document) => show(document), replaceBlock: (blockId, block) => swap(blockId, block), navigate: (screenId) => open(screenId), error: (code, message) => alert(message) },
   onFailure: (failure) => console.warn(failure.kind),
 });
 
