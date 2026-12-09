@@ -57,6 +57,8 @@ export interface FractalActionScreenProps {
   readonly events?: EventBus;
   /** The renderers to draw blocks with; default `defaultRegistry`. */
   readonly registry?: BlockRegistry;
+  /** The width of the screen in points, as `FractalScreen` takes it: a `responsive` block chooses its child by it. */
+  readonly width?: number;
   /** Draws the glyphs (`icon` parts); default `LucideIcons`. */
   readonly icons?: IconProvider;
   /** Draws each block's frame; it receives the gesture handlers in `info.props`, so spread them. */
@@ -80,7 +82,8 @@ export interface FractalActionScreenProps {
  * from the application or a response, starts from its own initial values.
  */
 export function FractalActionScreen(props: FractalActionScreenProps): ReactNode {
-  const { document, registry = defaultRegistry, icons = LucideIcons, renderBlockFrame = defaultBlockFrame } = props;
+  const { document, width, icons = LucideIcons, renderBlockFrame = defaultBlockFrame } = props;
+  const registry = width === undefined ? (props.registry ?? defaultRegistry) : (props.registry ?? defaultRegistry).forWidth(width);
   const state = useActionScreenState(document);
   const [gestures] = useState(() => new GestureRecognizer());
   useActionSession(state, props);

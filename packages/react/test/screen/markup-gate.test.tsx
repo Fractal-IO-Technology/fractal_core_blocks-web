@@ -6,8 +6,11 @@ import { describe, expect, it } from "vitest";
 import { FractalScreen } from "../../src/index.ts";
 import { firstDifference, normalizeRecorded, normalizeRendered, recordedMarkup } from "./markup-gate.ts";
 
-/** The `@fractalio/spec` the markup was recorded against (fractal-composer 5614d31). */
-const MARKUP_SPEC = "2.5.0";
+/**
+ * The `@fractalio/spec` the markup stands for. Recorded against 2.5.0 (fractal-composer 5614d31);
+ * 2.6.0 and 2.7.0 changed no screen or probe of the suite, so the recordings were kept.
+ */
+const MARKUP_SPEC = "2.7.0";
 
 const spec = join(import.meta.dirname, "..", "..", "..", "..", "node_modules", "@fractalio", "spec");
 const suite = join(spec, "conformance", "1.0");

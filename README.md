@@ -7,7 +7,7 @@ The Fractal IO renderer for the web. It draws Fractal screens, the JSON that `@f
 | `@fractalio/renderer-core` | Framework-free TypeScript. It turns a screen into a render tree and runs the protocol's actions. No React, no DOM. |
 | `@fractalio/react` | React components that draw that render tree. |
 
-Status: 0.x, so a minor version may change the API (see `CHANGELOG.md`). Each package has its own README, the page npm shows. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy with its optional `BlockLayout`, the open `BlockRegistry` (whose `layout` answers what a parent asks about a child) and `renderBlock`; `defaultRegistry` renders all 29 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` draws a screen with `FractalScreen` (see below).
+Status: 0.x, so a minor version may change the API (see `CHANGELOG.md`). Each package has its own README, the page npm shows. `@fractalio/renderer-core` exports the render tree types, the `BlockRenderer` strategy with its optional `BlockLayout`, the open `BlockRegistry` (whose `layout` answers what a parent asks about a child) and `renderBlock`; `defaultRegistry` renders all 30 block types of the contract. `blueprintPart` draws any part as its blueprint (structure only, in blueprint ink), as the composer's blueprint appearance does. The render model moved here block by block from the Fractal composer, behind snapshots that prove the output stayed the same. `@fractalio/react` draws a screen with `FractalScreen` (see below).
 
 ```ts
 import { BlockRegistry, ROOT_CONTEXT, defaultRegistry, renderBlock } from "@fractalio/renderer-core";
@@ -56,6 +56,33 @@ import { FRACTAL_STYLES, FractalScreen } from "@fractalio/react";
 The package has no CSS framework: press and hover states are `data-fio-*` attributes (`data-fio-press`, `data-fio-state-layer`, `data-fio-bar`, `data-fio-bar-layer`, `data-fio-blueprint`), and `FRACTAL_STYLES` is the stylesheet that shows them. Put the string in a `<style>` element or in your own CSS bundle. Without it the layout is the same, but overlays stay hidden and the blueprint has no outlines.
 
 `FractalScreen` draws every input in its static state: a `pin_input`'s field is read-only, a `search` bar shows its line, a `dropdown_menu` is drawn closed. To take typing, taps and menus, draw the screen with `FractalActionScreen`.
+
+### Responsive screens
+
+A `responsive` block shows the child declared for the width of the screen. `FractalScreen` stays hook-free, so the width is a prop: without it the screen draws its smallest size (what a server draws), and a new width draws it again. Measure the element the screen is drawn in:
+
+```tsx
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { FractalScreen } from "@fractalio/react";
+
+export function SizedScreen({ block }: { block: unknown }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState<number>();
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(entry?.contentRect.width));
+    if (frame.current !== null) observer.observe(frame.current);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={frame}>
+      <FractalScreen block={block} width={width} />
+    </div>
+  );
+}
+```
+
+The child that leaves is unmounted and the one that enters is mounted, each with its own path in the document (`children.1.expanded`); the `responsive` block itself has no frame. `FractalActionScreen` takes the same `width`.
 
 ## A screen that posts actions in React
 

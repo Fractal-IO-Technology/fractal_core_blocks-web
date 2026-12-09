@@ -6,8 +6,11 @@ import type { RenderContext } from "../packages/renderer-core/src/index.ts";
 import { checkScreen, countNodes, recordedTree } from "./snapshot-gate.ts";
 import type { Renderer } from "./snapshot-gate.ts";
 
-/** The `@fractalio/spec` the snapshots were recorded against (fractal-composer 5614d31). */
-const SNAPSHOT_SPEC = "2.5.0";
+/**
+ * The `@fractalio/spec` the snapshots stand for. Recorded against 2.5.0 (fractal-composer 5614d31);
+ * 2.6.0 and 2.7.0 changed no screen or probe of the suite, so the recordings were kept.
+ */
+const SNAPSHOT_SPEC = "2.7.0";
 
 const root = join(import.meta.dirname, "..");
 const spec = join(root, "node_modules", "@fractalio", "spec");
@@ -67,9 +70,11 @@ describe("render snapshots", () => {
 describe("the built-in registry", () => {
   /** The block types that have moved from the composer so far, in the order they moved. */
   const MIGRATED = ["divider", "spacer", "text", "icon", "image", "icon_button", "check_box", "text_button", "bell_toggle", "column", "row", "padding", "expanded", "flexible", "container", "card", "single_child_scroll", "grid", "list", "list_section", "list_row", "search", "text_field", "dropdown_menu", "pin_input", "alert_banner", "stat_progress_track", "avatar", "avatar_group"];
+  /** `responsive` (2.7) was never in the composer: it draws nothing, so it has no recording to match. */
+  const ADDED_HERE = ["responsive"];
 
   it("renders the block types that have moved", () => {
-    expect(defaultRegistry.types()).toEqual(MIGRATED);
+    expect(defaultRegistry.types()).toEqual([...MIGRATED, ...ADDED_HERE]);
   });
 
   /**
