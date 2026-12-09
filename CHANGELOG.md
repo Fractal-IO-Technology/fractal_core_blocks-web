@@ -2,6 +2,21 @@
 
 Both packages, `@fractalio/renderer-core` and `@fractalio/react`, always carry the same version. Below 1.0 a minor version may change the API.
 
+## 0.4.0
+
+Built against `@fractalio/spec` ^2.7.0 (protocol 1.0).
+
+### @fractalio/renderer-core
+
+- Listeners (the "Listening" section of the `@fractalio/spec` README): a block that declares `listens` changes keys of its own data (`set`, with `$value` and `$format`) or asks the backend for a new version of itself (`request`) when an event of the screen fires. `applySet` is the same rule as a pure function.
+- An event declared `"local": true` posts no action. A `request` posts the event's action once more with `target_block_id`, and a response with a `replace` message swaps that one block; both were refused before.
+- `EventBus` and `defaultEventBus`: the application posts events into a screen and observes the events its blocks fire.
+
+### @fractalio/react
+
+- `FractalActionScreen` runs the listeners of its screen. Before this version a block's `listens` were ignored.
+- `FractalActionScreen` takes `events` (the `EventBus` it is on while mounted) and `onBlockFailure` (a `set` that failed, or a `replace` that names a block that is not on the screen).
+
 ## 0.3.0
 
 Built against `@fractalio/spec` ^2.7.0 (protocol 1.0).
