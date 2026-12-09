@@ -10,8 +10,14 @@ import { BlockView } from "./block-view.tsx";
 export interface FractalScreenProps {
   /** The screen's root block JSON (`{ type, data }`), such as a conformance screen's `data`. */
   readonly block: unknown;
-  /** The renderers to draw blocks with; default `defaultRegistry` (the 29 contract block types). */
+  /** The renderers to draw blocks with; default `defaultRegistry` (the 30 contract block types). */
   readonly registry?: BlockRegistry;
+  /**
+   * The width of the screen in points, which a `responsive` block chooses its child by. Absent, the
+   * registry's own size applies (the smallest one by default), which is what a server draws. Measure
+   * the screen's frame in the browser and pass it; a new width draws the screen again.
+   */
+  readonly width?: number;
   /**
    * `render` (default) paints the screen as mobile draws it; `blueprint` keeps the same layout and
    * draws only its structure. Draw a blueprint inside `blueprintScreenStyle(...)`.
@@ -32,6 +38,7 @@ export interface FractalScreenProps {
  * markup, on the server and in the browser. Draw it inside the screen's frame style, and include
  * `FRACTAL_STYLES` once for the press, hover and blueprint marks.
  */
-export function FractalScreen({ block, registry = defaultRegistry, appearance = "render", icons = LucideIcons, renderBlockFrame = defaultBlockFrame }: FractalScreenProps): ReactNode {
-  return <BlockView block={block} path={[]} context={ROOT_CONTEXT} settings={{ registry, appearance, icons, renderBlockFrame }} />;
+export function FractalScreen({ block, registry = defaultRegistry, width, appearance = "render", icons = LucideIcons, renderBlockFrame = defaultBlockFrame }: FractalScreenProps): ReactNode {
+  const sized = width === undefined ? registry : registry.forWidth(width);
+  return <BlockView block={block} path={[]} context={ROOT_CONTEXT} settings={{ registry: sized, appearance, icons, renderBlockFrame }} />;
 }

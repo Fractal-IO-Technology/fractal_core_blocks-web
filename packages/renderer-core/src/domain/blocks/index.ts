@@ -25,6 +25,7 @@ import { alertBannerRenderer } from "./alert-banner.ts";
 import { progressTrackRenderer } from "./progress-track.ts";
 import { avatarGroupRenderer } from "./avatar-group.ts";
 import { avatarRenderer } from "./avatar.ts";
+import { responsiveRenderer } from "./responsive.ts";
 import type { BlockRenderer } from "../block-renderer.ts";
 
 /** The built-in block strategies, in the order they moved from the Fractal composer. */
@@ -58,4 +59,5 @@ export const BUILT_IN_RENDERERS: readonly BlockRenderer[] = [
   progressTrackRenderer,
   avatarRenderer,
   avatarGroupRenderer,
+  responsiveRenderer,
 ];

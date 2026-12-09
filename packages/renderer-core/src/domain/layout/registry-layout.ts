@@ -1,6 +1,7 @@
 import { dataOf } from "../block-data.ts";
 import type { BlockData, BlockLayout, BlockRegistry, Layout } from "../block-renderer.ts";
 import type { Axis, Fill } from "../render-tree.ts";
+import { shownBlock } from "../shown-block.ts";
 import { obj, str } from "../values.ts";
 import { NO_FILL } from "./fill.ts";
 
@@ -15,8 +16,10 @@ interface LaidOut {
  * `BlockLayout` of the block's type, and a type that does not answer it gets the default. A contract
  * block is asked with its data as iOS decodes it; a block of a type of your own with its raw data.
  */
-export function layoutOf(registry: Pick<BlockRegistry, "get">): Layout {
-  const laidOut = (block: unknown): LaidOut | undefined => {
+export function layoutOf(registry: Pick<BlockRegistry, "get" | "size">): Layout {
+  // Every question is about the block that is drawn: a `responsive` is seen through to the child it shows.
+  const laidOut = (asked: unknown): LaidOut | undefined => {
+    const { block } = shownBlock(asked, registry);
     const node = dataOf(block);
     if (node !== undefined) return { data: node.data, layout: registry.get(node.type)?.layout };
     const own = obj(block);

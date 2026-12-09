@@ -3,15 +3,18 @@ import type { BlockRegistry } from "./block-renderer.ts";
 import { withSlotDefaults } from "./blocks/slot-defaults.ts";
 import { cappedAtParent, rigid, stretchedAcross, tightened, withCaps } from "./layout/placement.ts";
 import type { BoxPart, RenderContext } from "./render-tree.ts";
+import { shownBlock } from "./shown-block.ts";
 import { obj, str } from "./values.ts";
 
 /**
  * The render model of `block` (`{ type, data }`) laid out in `context`, or `null` when the block
  * renders nothing: anything that is not a block, or a type without a renderer in `registry`. The
  * renderer draws the block; the context then places its part (Fractal composer `renderBlock`). What
- * the layout asks about a block comes from its type's strategy, through `registry.layout`.
+ * the layout asks about a block comes from its type's strategy, through `registry.layout`. A block
+ * that stands for another one (a `responsive`) is replaced by the block it shows, in the same context.
  */
-export function renderBlock(block: unknown, context: RenderContext, registry: BlockRegistry): BoxPart | null {
+export function renderBlock(asked: unknown, context: RenderContext, registry: BlockRegistry): BoxPart | null {
+  const { block } = shownBlock(asked, registry);
   const model = blockModel(block, context, registry);
   if (model === null) return null;
   const part = cappedAtParent(model, block, context, registry.layout);

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { blueprintPart, renderBlock } from "@fractalio/renderer-core";
+import { blueprintPart, renderBlock, shownBlock } from "@fractalio/renderer-core";
 import type { BlockRegistry, BoxPart, PreviewAppearance, RenderContext, RenderPart } from "@fractalio/renderer-core";
 import type { IconProvider } from "../icon-provider.ts";
 import { BoxAtom, IconAtom, ImageAtom, PinField, TextAtom } from "./atoms.tsx";
@@ -30,9 +30,15 @@ interface BlockViewProps {
 
 /**
  * One block: the core's render model for it in `context` (blueprinted in the blueprint appearance),
- * drawn part by part inside its frame. Nothing when the registry renders nothing for it.
+ * drawn part by part inside its frame. Nothing when the registry renders nothing for it. A block
+ * that stands for another one (a `responsive`) has no frame: the block it shows is drawn here, in
+ * the same context, with its own path in the document.
  */
 export function BlockView({ block, path, context, settings }: BlockViewProps): ReactNode {
+  const shown = shownBlock(block, settings.registry);
+  if (shown.keys.length > 0) {
+    return shown.block === undefined ? null : <BlockView block={shown.block} path={[...path, ...shown.keys.map((key) => ({ key }))]} context={context} settings={settings} />;
+  }
   const rendered = renderBlock(block, context, settings.registry);
   const type = blockTypeOf(block);
   if (rendered === null || type === undefined) return null;
