@@ -21,6 +21,13 @@ describe("firstEvent", () => {
     expect(firstEvent({ events: [{ event_id: "go", event_type: "on_tap" }] }, "on_tap")).toStrictEqual({ event_id: "go", event_type: "on_tap" });
   });
 
+  it("marks an event declared local, and only one declared local: true", () => {
+    const declared = (local: unknown) => firstEvent({ events: [{ event_id: "greet", event_type: "on_tap", local }] }, "on_tap");
+
+    expect(declared(true)).toStrictEqual({ event_id: "greet", event_type: "on_tap", local: true });
+    for (const local of [false, "true", undefined]) expect(declared(local)).toStrictEqual({ event_id: "greet", event_type: "on_tap" });
+  });
+
   it("skips entries without an event_id and malformed entries", () => {
     const data = { events: ["on_tap", null, 3, { event_type: "on_tap" }, { event_id: "", event_type: "on_tap" }, { event_id: 7, event_type: "on_tap" }, { event_id: "ok", event_type: "on_tap" }] };
     expect(firstEvent(data, "on_tap")?.event_id).toBe("ok");

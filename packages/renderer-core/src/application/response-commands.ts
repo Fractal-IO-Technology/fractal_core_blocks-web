@@ -7,6 +7,11 @@ import type { Screen } from "@fractalio/spec";
 export interface ResponseTarget {
   /** Replaces the whole document shown with `document`; later actions carry its `screen_id`. */
   showScreen(document: Screen): void;
+  /**
+   * Replaces the first block, in document order, whose `id` is `blockId` with `block`, whole, and
+   * leaves the rest of the screen as it is; tells the application when no block has that `id`.
+   */
+  replaceBlock(blockId: string, block: unknown): void;
   /** Hands `screenId` to the application, which opens that screen. */
   navigate(screenId: string): void;
   /** Hands `code` and `message` to the application. The screen stays as it is. */
@@ -31,6 +36,15 @@ export interface ResponseCommandHandler {
 export const screenHandler: ResponseCommandHandler = {
   kind: "screen",
   command: (content) => ({ execute: (target) => target.showScreen(content as Screen) }),
+};
+
+/** `replace`: replace one block of the screen shown with the block the message carries. */
+export const replaceHandler: ResponseCommandHandler = {
+  kind: "replace",
+  command: (content) => {
+    const { block_id, block } = content as { block_id: string; block: unknown };
+    return { execute: (target) => target.replaceBlock(block_id, block) };
+  },
 };
 
 /** `navigate`: hand `screen_id` to the application. */
@@ -84,8 +98,8 @@ export class ResponseCommandRegistry {
   }
 }
 
-/** The handlers of the three message kinds of the contract: `screen`, `navigate` and `error`. */
-export const defaultResponseCommands: ResponseCommandRegistry = ResponseCommandRegistry.of(screenHandler, navigateHandler, errorHandler);
+/** The handlers of the four message kinds of the contract: `screen`, `replace`, `navigate` and `error`. */
+export const defaultResponseCommands: ResponseCommandRegistry = ResponseCommandRegistry.of(screenHandler, replaceHandler, navigateHandler, errorHandler);
 
 /** The commands of a response, in message order, or why they cannot all be made. */
 export type ResponsePlan = { readonly ok: true; readonly commands: readonly ResponseCommand[] } | { readonly ok: false; readonly reason: string };

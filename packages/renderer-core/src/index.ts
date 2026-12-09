@@ -6,8 +6,8 @@
  * - `src/domain`: the render tree, one BlockRenderer strategy per block type (with the BlockLayout
  *   its parent asks about) and the open BlockRegistry, whose Layout answers those questions. Pure
  *   functions of the screen JSON.
- * - `src/application`: use cases (post an action, apply a response, run listeners) and the
- *   ports they need (ActionSender, Clock, IconProvider, FontProvider).
+ * - `src/application`: use cases (post an action, apply a response, run listeners, the
+ *   application's EventBus) and the ports they need (ActionSender, Clock, IconProvider, FontProvider).
  * - `src/adapters`: default implementations of those ports, such as a fetch-based ActionSender.
  *
  * The public API is whatever this file exports.
@@ -24,8 +24,9 @@ export type { ResponsiveSize } from "@fractalio/spec/responsive";
 export { BLUEPRINT_INK, BLUEPRINT_PAPER, blueprintPart, blueprintScreenStyle, blueprintStyle } from "./domain/blueprint.ts";
 export type { PreviewAppearance } from "./domain/blueprint.ts";
 export { ROOT_CONTEXT } from "./domain/render-tree.ts";
-export type { BlockEvent, EventType, FiredEvent } from "./domain/events.ts";
+export type { ApplicationEvent, BlockEvent, EventType, FiredEvent } from "./domain/events.ts";
 export * from "./domain/interaction/index.ts";
+export * from "./domain/listen/index.ts";
 export * from "./application/index.ts";
 export * from "./adapters/index.ts";
 export type {

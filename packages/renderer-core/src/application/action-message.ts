@@ -22,7 +22,8 @@ export interface ActionMessageInput {
  * message"; it always passes `actionMessageSchema` for an event the contract allows).
  *
  * `name` and `event_type` are the event's `event_id` and `event_type`, and `context` its
- * `event_data`, unchanged: never merged with the input values, which travel in `values`. Optional
+ * `event_data`, unchanged: never merged with the input values, which travel in `values`.
+ * `target_block_id` is the listening block that asked for the action (README, "`request`"). Optional
  * members are left out when absent, never sent empty or `null`.
  */
 export function buildActionMessage({ fired, screenId, values, firedAt }: ActionMessageInput): ActionMessage {
@@ -33,6 +34,7 @@ export function buildActionMessage({ fired, screenId, values, firedAt }: ActionM
       name: event.event_id,
       ...(screenId === undefined ? {} : { screen_id: screenId }),
       ...(fired.sourceBlockId === undefined ? {} : { source_block_id: fired.sourceBlockId }),
+      ...(fired.targetBlockId === undefined ? {} : { target_block_id: fired.targetBlockId }),
       event_type: event.event_type,
       timestamp: utcTimestamp(firedAt),
       // The contract types `event_data` values as JSON values; the screen schema already checked them.

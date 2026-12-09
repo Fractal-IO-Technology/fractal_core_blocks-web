@@ -60,6 +60,7 @@ export class FakeClock implements Clock {
 
 export type Applied =
   | { readonly kind: "screen"; readonly document: Screen }
+  | { readonly kind: "replace"; readonly blockId: string; readonly block: unknown }
   | { readonly kind: "navigate"; readonly screenId: string }
   | { readonly kind: "error"; readonly code: string; readonly message: string };
 
@@ -68,6 +69,9 @@ export class RecordingTarget implements ResponseTarget {
   readonly applied: Applied[] = [];
   showScreen(document: Screen): void {
     this.applied.push({ kind: "screen", document });
+  }
+  replaceBlock(blockId: string, block: unknown): void {
+    this.applied.push({ kind: "replace", blockId, block });
   }
   navigate(screenId: string): void {
     this.applied.push({ kind: "navigate", screenId });

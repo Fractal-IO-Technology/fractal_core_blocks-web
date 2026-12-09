@@ -23,7 +23,7 @@ describe("the README's actions example", () => {
       clock: systemClock,
       values,
       screenId: () => shown.screen_id,
-      target: { showScreen: (document) => (shown = document as typeof shown), navigate, error: () => undefined },
+      target: { showScreen: (document) => (shown = document as typeof shown), replaceBlock: () => undefined, navigate, error: () => undefined },
       onFailure: () => undefined,
     });
     values.register("guests", () => "2");

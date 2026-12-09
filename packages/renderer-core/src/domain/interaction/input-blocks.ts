@@ -33,10 +33,12 @@ export interface InteractionOutcome {
 }
 
 /**
- * How one input block type behaves (Strategy): the value it holds, and what a tap, an edit, a submit
- * or a selection does to it. An absent member means the interaction posts nothing and changes nothing.
+ * How one input block type behaves (Strategy): the data key that gives it its value, the value it
+ * holds, and what a tap, an edit, a submit or a selection does to it. An absent member means the
+ * interaction posts nothing and changes nothing. Every patch an interaction makes is under `key`.
  */
 interface InputBlock {
+  readonly key: string;
   value(data: LooseData): InputValue;
   /** A tap; absent: the block takes focus or opens, and posts nothing (Android emits no `on_tap` there). */
   tap?(data: LooseData): InteractionOutcome;
@@ -57,14 +59,15 @@ function patching<V>(key: string, change: InputChange<V>): InteractionOutcome {
 
 /** The six input blocks of the contract, keyed by type (Registry); no other block is an input. */
 const INPUT_BLOCKS: ReadonlyMap<string, InputBlock> = new Map<string, InputBlock>([
-  ["text_field", { value: textFieldText, edit: (data, text) => patching("text", textFieldEdit(data, text)), submit: textFieldSubmit }],
-  ["search", { value: searchText, tap: (data) => ({ events: searchTap(data) }), edit: (data, text) => patching("text", searchEdit(data, text)), submit: searchSubmit }],
-  ["pin_input", { value: pinInputValue, edit: (data, text) => patching("value", pinInputEdit(data, text)) }],
-  ["check_box", { value: checkBoxValue, tap: (data) => patching("is_checked", checkBoxToggle(data)) }],
-  ["bell_toggle", { value: bellToggleValue, tap: (data) => patching("is_on", bellToggleTap(data)) }],
+  ["text_field", { key: "text", value: textFieldText, edit: (data, text) => patching("text", textFieldEdit(data, text)), submit: textFieldSubmit }],
+  ["search", { key: "text", value: searchText, tap: (data) => ({ events: searchTap(data) }), edit: (data, text) => patching("text", searchEdit(data, text)), submit: searchSubmit }],
+  ["pin_input", { key: "value", value: pinInputValue, edit: (data, text) => patching("value", pinInputEdit(data, text)) }],
+  ["check_box", { key: "is_checked", value: checkBoxValue, tap: (data) => patching("is_checked", checkBoxToggle(data)) }],
+  ["bell_toggle", { key: "is_on", value: bellToggleValue, tap: (data) => patching("is_on", bellToggleTap(data)) }],
   [
     "dropdown_menu",
     {
+      key: "initial_selection",
       value: dropdownMenuValue,
       select: (data, value) => {
         const selected = dropdownMenuSelect(data, value);
@@ -82,6 +85,26 @@ export function isInputBlock(type: string): boolean {
 /** The value an input block of `type` holds with `data`; `undefined` when `type` is not an input. */
 export function inputValueOf(type: string, data: LooseData): InputValue | undefined {
   return INPUT_BLOCKS.get(type)?.value(data);
+}
+
+/**
+ * The key of an input block's `data` that gives it its own value (`@fractalio/spec` README,
+ * "Listening": a `set` that names it replaces what the user typed or chose); `undefined` when
+ * `type` is not an input. The README lists `text` for `pin_input`, whose contract key is `value`:
+ * this is the key the block reads its value from and the user's edits are patched under.
+ */
+export function inputValueKey(type: string): string | undefined {
+  return INPUT_BLOCKS.get(type)?.key;
+}
+
+/**
+ * Whether an input of `type` with `data` holds the value `patch` gives it, the user's value: false
+ * when the block can no longer hold it (a `dropdown_menu` without the selected entry, a `pin_input`
+ * too short for it), and for a block that is not an input.
+ */
+export function holdsValue(type: string, data: LooseData, patch: LooseData): boolean {
+  const key = inputValueKey(type);
+  return key !== undefined && Object.is(inputValueOf(type, { ...data, ...patch }), patch[key]);
 }
 
 /**
